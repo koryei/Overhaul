@@ -9,7 +9,12 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
+import {
+  ScrollToEndButton,
+  ThreadContextDropOverlay,
+  WorkspaceFileDropOverlay,
+} from "./chat/TimelineOverlays";
+import { threadContextDropZoneProps } from "./chat/threadContextDrag";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
 import { useFocusComposerOnThreadOpen } from "./chat/useFocusComposerOnThreadOpen";
 import {
@@ -4241,6 +4246,7 @@ export default function ChatView(props: ChatViewProps) {
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
             data-chat-workspace-drop-target="true"
+            {...threadContextDropZoneProps()}
             onDragEnter={workspaceFileDropHandlers.onDragEnter}
             onDragOver={workspaceFileDropHandlers.onDragOver}
             onDragLeave={workspaceFileDropHandlers.onDragLeave}
@@ -4254,6 +4260,7 @@ export default function ChatView(props: ChatViewProps) {
                 {getThreadErrorBannerMessage(threadErrorInTimeline)}
               </div>
             ) : null}
+            <ThreadContextDropOverlay />
             <div
               {...conversationArea}
               className="relative flex min-h-0 flex-1 flex-col bg-background"
