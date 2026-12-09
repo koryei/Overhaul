@@ -14,6 +14,10 @@ import { isElementOfAnyWindow, useOwnerWindow } from "../lib/ownerWindow";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { getTerminalFocusOwner } from "../lib/terminalFocus";
 import { backgroundVoiceInput } from "./voiceInputSession";
+import {
+  cancelVoiceInputWithConfirmation,
+  isVoiceCancelConfirmationOpen,
+} from "./voiceCancelConfirmation";
 
 const HOLD_THRESHOLD_MS = 300;
 
@@ -28,6 +32,8 @@ type SpeechActions = {
   stop(): Promise<void>;
   bindRecording(): { stop(): Promise<void>; cancel(): void };
   cancel(): void;
+  /** Cancels like `cancel`, but may ask first; runs `alsoOnCancel` once it does cancel. */
+  requestCancel?(alsoOnCancel: () => void): void;
 };
 
 export type DictationKeyHandlers = {
@@ -196,6 +202,8 @@ export function useDictationShortcut(input: ShortcutInput) {
     targets.set(id.current, () => current.current);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // The discard dialog owns Escape while it's up: it closes it and the recording goes on.
+      if (event.key === "Escape" && isVoiceCancelConfirmationOpen()) return;
       if (!ownsShortcut(targets, id.current, view)) return;
       if (event.isComposing || event.keyCode === 229) return;
       const { speech } = current.current;
@@ -211,15 +219,27 @@ export function useDictationShortcut(input: ShortcutInput) {
         !inOtherShortcutTarget(targets, id.current, event)
       ) {
         // Switching routes can unmount the composer while its recording stays in the global pill.
-        const recording =
-          held !== null || (speech.state.phase !== "idle" && speech.state.phase !== "error")
-            ? speech
-            : backgroundVoiceInput();
-        if (!recording) return;
+        const ownRecording =
+          held !== null || (speech.state.phase !== "idle" && speech.state.phase !== "error");
+        const background = ownRecording ? null : backgroundVoiceInput();
+        if (!ownRecording && !background) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        recording.cancel();
-        cancelHold();
+        if (background) {
+          cancelVoiceInputWithConfirmation({
+            state: background.state,
+            recordingStartedAt: background.getSnapshot().recordingStartedAt,
+            cancel: () => {
+              background.cancel();
+              cancelHold();
+            },
+          });
+        } else if (speech.requestCancel) {
+          speech.requestCancel(cancelHold);
+        } else {
+          speech.cancel();
+          cancelHold();
+        }
         return;
       }
       const { keybindings, terminalOpen, modelPickerOpen, disabled } = current.current;
