@@ -75,6 +75,11 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../navigationHistory";
+import {
+  SidebarAttentionBadge,
+  useSidebarAttention,
+  useSidebarAttentionSummary,
+} from "./sidebar/SidebarAttentionBadge";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
 
@@ -333,6 +338,8 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const { toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
+  const attention = useSidebarAttention();
+  const attentionSummary = useSidebarAttentionSummary(attention);
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
   const shortcutLabel = shortcutLabelForCommand(keybindings, "sidebar.toggle", {
@@ -404,26 +411,37 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       data-sidebar-control=""
     >
       {showSidebar ? (
-        // Keep the sidebar toggle visible whether the sidebar is open or hidden so collapsing
-        // never requires a keyboard shortcut; in desktop Electron, back and forward sit beside it.
-        <SharedTooltipTrigger
-          render={
-            <SidebarTrigger
-              variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
-              className={cn(
-                "pointer-events-auto",
-                isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
-              )}
-              aria-label={gt`Toggle main sidebar`}
-            />
-          }
-          label={
-            shortcutLabel
-              ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
-              : gt`Toggle main sidebar`
-          }
-          side="bottom"
-        />
+        <span className="relative inline-flex">
+          <SharedTooltipTrigger
+            render={
+              <SidebarTrigger
+                variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
+                className={cn(
+                  "pointer-events-auto",
+                  isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
+                )}
+                aria-label={
+                  attentionSummary
+                    ? gt`Toggle main sidebar. ${{ summary: attentionSummary }}`
+                    : gt`Toggle main sidebar`
+                }
+              />
+            }
+            label={
+              <>
+                {shortcutLabel
+                  ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
+                  : gt`Toggle main sidebar`}
+                {attentionSummary ? (
+                  <span className="block text-muted-foreground">{attentionSummary}</span>
+                ) : null}
+              </>
+            }
+            side="bottom"
+          />
+          {/* A collapsed sidebar hides its status column, so the toggle carries the count. */}
+          {isSidebarVisible ? null : <SidebarAttentionBadge attention={attention} />}
+        </span>
       ) : null}
       {showSidebar && isSidebarVisible && isElectron ? (
         <div className="pointer-events-auto hidden items-center md:flex">
