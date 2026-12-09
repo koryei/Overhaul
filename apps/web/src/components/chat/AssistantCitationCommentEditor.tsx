@@ -167,7 +167,7 @@ export function AssistantCitationCommentEditor({
         if (event.key === "Escape") {
           event.preventDefault();
           if (confirmingDiscard) keepEditing();
-          else if (speech.state.phase !== "idle") speech.cancel();
+          else if (speech.state.phase !== "idle") speech.requestCancel();
           else if (!confirmDiscard()) onEscape();
         }
       }}
