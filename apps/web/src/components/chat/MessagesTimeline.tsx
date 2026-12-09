@@ -278,6 +278,11 @@ interface MessagesTimelineProps {
   ) => boolean;
   getShortcutContext?: (target?: EventTarget | null) => ShortcutMatchContext;
   onAskAssistantTextInSideChat?: (citation: AssistantCitation) => boolean;
+  /** Set in a side chat: cites a selection in its parent thread's composer. */
+  onAskAssistantTextInMainThread?: (
+    citation: AssistantCitation,
+    sourceAnchor: AssistantCitationSourceAnchor,
+  ) => boolean;
   onReplyToResponse?: TimelineRowSharedState["onReplyToResponse"];
   composerStatus?: boolean;
   composerAgents?: boolean;
@@ -422,6 +427,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onCiteAssistantText,
   getShortcutContext,
   onAskAssistantTextInSideChat,
+  onAskAssistantTextInMainThread,
   onReplyToResponse,
   isWorking,
   composerStatus = false,
@@ -1907,7 +1913,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
             // Scopes the find ::highlight rules in index.css to a timeline that is searching.
             data-thread-find-highlights={findActive ? "" : undefined}
           >
-            {(onCiteAssistantText || onAskAssistantTextInSideChat || readFromHere) &&
+            {(onCiteAssistantText ||
+              onAskAssistantTextInSideChat ||
+              onAskAssistantTextInMainThread ||
+              readFromHere) &&
             citationThreadRef ? (
               <AssistantSelectionToolbar
                 isWorking={isWorking}
@@ -1917,6 +1926,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 {...(getShortcutContext ? { getShortcutContext } : {})}
                 {...(onAskAssistantTextInSideChat
                   ? { onAskInSideChat: onAskAssistantTextInSideChat }
+                  : {})}
+                {...(onAskAssistantTextInMainThread
+                  ? { onAskInMainThread: onAskAssistantTextInMainThread }
                   : {})}
                 {...(readFromHere ? { readFromHere } : {})}
               />
