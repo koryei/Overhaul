@@ -329,7 +329,11 @@ export function previewAnnotationContextLabel(
   annotation: PreviewAnnotationPayload,
   resolve?: MessageResolver,
 ): string {
-  const comment = annotation.comment.trim().replace(/\s+/g, " ");
+  // A region comment ends in a line of coordinates for the agent, which says nothing in a label.
+  const comment = annotation.comment
+    .replace(/\n\[[^\n]*top-left \([^\n]+\]$/, "")
+    .trim()
+    .replace(/\s+/g, " ");
   if (comment) {
     if (comment.length <= PREVIEW_LABEL_MAX_CHARS) return comment;
     const characters = Array.from(comment);

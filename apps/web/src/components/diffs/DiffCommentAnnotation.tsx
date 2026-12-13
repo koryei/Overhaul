@@ -34,6 +34,8 @@ interface DiffCommentAnnotationProps {
   ownerKey?: string;
   kind: "draft" | "comment";
   rangeLabel: string;
+  /** Names the field when the comment is not about a range of lines. */
+  inputLabel?: string;
   text: string;
   onTextChange?: (text: string) => void;
   onCancel: () => void;
@@ -54,6 +56,7 @@ export function DiffCommentAnnotation({
   ownerKey,
   kind,
   rangeLabel,
+  inputLabel,
   text,
   onTextChange,
   onCancel,
@@ -159,7 +162,10 @@ export function DiffCommentAnnotation({
           value={displayedText}
           dir={markdownProseDirection(displayedText)}
           placeholder={placeholder ?? gt`Add a comment…`}
-          aria-label={gt`Comment on lines ${{ rangeLabel: reviewCommentRangeText(rangeLabel, messages) }}`}
+          aria-label={
+            inputLabel ??
+            gt`Comment on lines ${{ rangeLabel: reviewCommentRangeText(rangeLabel, messages) }}`
+          }
           onValueChange={onTextChange ?? setLocalDraftText}
           onFocus={(event) => {
             const end = event.currentTarget.value.length;

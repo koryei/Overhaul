@@ -285,10 +285,13 @@ function FileDocument(props: {
   const onFrameMessage = useEffectEvent((event: MessageEvent) => {
     const position = readFilePreviewScroll(event.data);
     if (position !== undefined) {
-      if (event.source === shownFrame.current?.contentWindow) {
+      if (shownFrame.current && event.source === shownFrame.current.contentWindow) {
         scroll.current = position;
         restoreOnLoad.current = null;
         savedScrolls.set(positionKey, position);
+        // A comment on a region of the page says how far it was scrolled.
+        shownFrame.current.dataset.scrollX = String(position.x);
+        shownFrame.current.dataset.scrollY = String(position.y);
       }
     } else if (
       next !== null &&
