@@ -38,7 +38,9 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - [x] Batch 2a: native look in light, dark and Moonlight
 - [x] Batch 2b: name, logo, README, credits, install script
 - [x] Batch 3: review, fixes and screenshots, done by the same session (helpers never started)
-- [ ] Try it in the desktop app on a Mac with Nightly, then merge the pull request into `base`
+- [x] Website in `site`, published from the branch `gh-pages`
+- [x] Merged into `main`, the default branch
+- [ ] Try it in the desktop app on a Mac with Nightly
 
 ## Batches
 
@@ -51,7 +53,8 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 
 ## Rules
 
-- Branch `feat/overhaul-captains`; `base` holds unmodified refurnish. Never commit to `base`.
+- `main` is the finished project. `base` holds unmodified refurnish: never commit to `base`.
+- To publish the website after a change in `site`: `git push origin "$(git subtree split --prefix site):gh-pages"`.
 - Atomic Conventional Commits, pushed after each one.
 - Say clearly that the project is unofficial. Do not use T3 Code's name or logo as branding.
 - Keep every original copyright line. GitHub Actions is off (the workflows are T3 Code's own).
