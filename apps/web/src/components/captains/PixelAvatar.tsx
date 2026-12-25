@@ -39,6 +39,7 @@ export type Mood = "awake" | "working" | "attention" | "asleep";
 
 export function PixelAvatar(props: {
   look: CaptainLook;
+  /** Sizes that divide by 14 on the screen keep every pixel of the face the same size. */
   className?: string;
   /** What the creature acts out. Without one it stands still. */
   mood?: Mood | undefined;
@@ -52,11 +53,11 @@ export function PixelAvatar(props: {
       viewBox={`0 0 ${GRID} ${GRID}`}
       shapeRendering="crispEdges"
       data-mood={props.mood}
-      className={cn("size-8 shrink-0", props.className)}
+      className={cn("size-7 shrink-0", props.className)}
       style={{ "--captain-delay": `${delay}s` } as CSSProperties}
     >
       <path d={paths.body} fill={LOOK_COLORS[props.look.color]} />
-      <path className="captain-eyes" d={paths.eyes} fill="#fff" />
+      <path data-captain-eyes d={paths.eyes} className="fill-white" />
     </svg>
   );
 }

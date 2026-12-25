@@ -13,16 +13,10 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 
-/*
- * Everything here lives in T3 Code's own thread groups, so any agent can change the sidebar with
- * `t3_thread_group`, and other clients show the same groups:
- *
- * - A section is a thread group. Groups that share a name share a section.
- * - A captain is a thread that leads its own group, `captain-<its thread id>`. Threads that it
- *   launches join that group on the server. The group's icon is the captain's look, and its name
- *   holds the subtitle and the section: "marketing: Campaigns and launches @ Growth".
- * - A pinned captain is a big tile at the top.
- */
+// Captains and sections are T3 Code's own thread groups, so any agent or client can change them. A
+// captain is a thread that leads its own group, `captain-<its thread id>`, which the threads it
+// launches join. The group's icon is its look, and its name holds "title: subtitle @ section".
+// A pinned captain is a tile.
 
 type Thread = EnvironmentThreadShell;
 

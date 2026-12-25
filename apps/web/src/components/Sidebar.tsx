@@ -1470,19 +1470,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       chosenScopeProjectKeys.has(`${thread.environmentId}:${thread.projectId}`),
   });
   const { chatThreads, heldThreads } = splitHeldThreads(listedThreads, sidebarPartition);
-  const { moveThreads, joinCrew } = useCaptainActions();
-  const [sidebarView, setSidebarView] = useState<SidebarView>(null);
-  const [chatsOpen, setChatsOpen] = useLocalStorage(
-    "t3code:captains:chats-open:v1",
-    true,
-    Schema.Boolean,
-  );
-  const showChatList = !isSearchingThreads && sidebarView === null && chatsOpen;
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
   const arrangedSidebar = useSidebarArrangement(sidebarPartition, routeRowThreadKey);
+  const { moveThreads, joinCrew } = useCaptainActions();
+  const [sidebarView, setSidebarView] = useState<SidebarView>(null);
+  const [chatsUnfolded, setChatsOpen] = useLocalStorage(
+    "t3code:captains:chats-open:v1",
+    true,
+    Schema.Boolean,
+  );
+  // The Chats heading shows only below a captain or a section, so without one nothing is folded.
+  const chatsOpen =
+    chatsUnfolded || sidebarPartition.captains.length + arrangedSidebar.sections.length === 0;
+  const showChatList = !isSearchingThreads && sidebarView === null && chatsOpen;
   const sidebarSections = arrangedSidebar.sections;
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.

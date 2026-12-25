@@ -80,10 +80,10 @@ function LookPicker(props: { look: CaptainLook; onChange: (look: CaptainLook) =>
   const { look, onChange } = props;
   const chosen = spriteFor(look.name);
   return (
-    <div className="flex items-center gap-4">
-      <PixelAvatar look={look} className="size-18" />
+    <div className="flex items-center gap-6 ps-2">
+      <PixelAvatar look={look} className="size-17.5" />
       <div className="grid min-w-0 gap-2.5">
-        <div role="group" aria-label="Character" className="flex flex-wrap gap-0.5">
+        <div role="group" aria-label="Character" className="grid grid-cols-9 gap-0.5">
           {SPRITES.map(({ icon, label }) => (
             <button
               key={icon}
@@ -91,13 +91,13 @@ function LookPicker(props: { look: CaptainLook; onChange: (look: CaptainLook) =>
               aria-label={label}
               aria-pressed={chosen === icon}
               onClick={() => onChange({ ...look, name: icon })}
-              className="cursor-pointer rounded-md p-1 hover:bg-accent aria-pressed:bg-accent"
+              className="cursor-pointer rounded-md p-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-accent"
             >
-              <PixelAvatar look={{ name: icon, color: look.color }} className="size-6" />
+              <PixelAvatar look={{ name: icon, color: look.color }} className="size-5.25" />
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Color" className="flex flex-wrap gap-1 px-1">
+        <div role="group" aria-label="Color" className="grid grid-cols-9 gap-0.5">
           {COLORS.map(([color, hex]) => (
             <button
               key={color}
@@ -105,7 +105,7 @@ function LookPicker(props: { look: CaptainLook; onChange: (look: CaptainLook) =>
               aria-label={color}
               aria-pressed={look.color === color}
               onClick={() => onChange({ ...look, color })}
-              className="group/swatch size-4.5 cursor-pointer rounded-full border border-transparent p-0.5 aria-pressed:border-foreground"
+              className="size-5 justify-self-center cursor-pointer rounded-full p-1 outline-none ring-foreground focus-visible:ring-2 focus-visible:ring-inset aria-pressed:ring-1 aria-pressed:ring-inset"
             >
               <span className="block size-full rounded-full" style={{ backgroundColor: hex }} />
             </button>
@@ -329,9 +329,9 @@ export function CaptainDialog(props: {
                       type="button"
                       aria-pressed={job === starter.job}
                       onClick={() => startFrom(starter)}
-                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border py-1 ps-1.5 pe-2.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/40 aria-pressed:bg-accent"
+                      className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border py-1 ps-1.5 pe-2.5 text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:border-foreground/40 aria-pressed:bg-accent"
                     >
-                      <PixelAvatar look={starter.look} className="size-5" />
+                      <PixelAvatar look={starter.look} className="size-5.25" />
                       {starter.label}
                     </button>
                   ))}
@@ -558,7 +558,7 @@ export function SectionDialog(props: {
   const icons =
     icon && !SECTION_ICONS.includes(icon.name) ? [icon.name, ...SECTION_ICONS] : SECTION_ICONS;
   const swatch =
-    "cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <DialogPopup className="sm:max-w-sm">
@@ -575,17 +575,13 @@ export function SectionDialog(props: {
             <DialogTitle>{current === null ? "New section" : "Edit section"}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
-            <div
-              className="mb-4 flex h-8 items-center gap-2"
-              style={{ color: icon ? LOOK_COLORS[color] : undefined }}
-            >
+            <div className="mb-4 flex h-8 items-center gap-1.5 rounded-md bg-sidebar px-2 text-sidebar-muted-foreground">
               {icon ? (
-                <ThreadGroupIcon icon={{ kind: "lucide", ...icon }} className="size-4 shrink-0" />
+                <ThreadGroupIcon icon={{ kind: "lucide", ...icon }} className="size-3.5 shrink-0" />
               ) : null}
-              <span className="truncate font-semibold text-xs uppercase tracking-widest" dir="auto">
+              <span className="truncate font-medium text-xs" dir="auto">
                 {clean ?? "Section"}
               </span>
-              <span className="h-px flex-1 bg-current opacity-30" />
             </div>
             <Input
               aria-label="Section name"
@@ -628,7 +624,11 @@ export function SectionDialog(props: {
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="Color" className="flex flex-wrap gap-1.5">
+            <div
+              role="group"
+              aria-label="Color"
+              className="grid grid-cols-9 justify-items-center gap-1"
+            >
               {COLORS.map(([entry, hex]) => (
                 <button
                   key={entry}
@@ -636,7 +636,7 @@ export function SectionDialog(props: {
                   aria-label={entry}
                   aria-pressed={icon?.color === entry}
                   onClick={() => setIcon({ name: icon?.name ?? SECTION_ICONS[0]!, color: entry })}
-                  className="size-4.5 cursor-pointer rounded-full p-0.5 outline-none ring-foreground focus-visible:ring-2 aria-pressed:ring-1"
+                  className="size-5 cursor-pointer rounded-full p-1 outline-none ring-foreground focus-visible:ring-2 focus-visible:ring-inset aria-pressed:ring-1 aria-pressed:ring-inset"
                 >
                   <span className="block size-full rounded-full" style={{ backgroundColor: hex }} />
                 </button>
