@@ -84,6 +84,32 @@ the clicks that are left.
 
 Creating your first captain turns on **Thread groups** (Settings > Labs) on that computer. T3 Code keeps captains and sections there.
 
+## First steps
+
+**Turn on Moonlight**
+
+1. Open **Settings > Appearance**.
+2. Set the color scheme to **Dark**.
+3. Under **Themes**, choose **Moonlight**. If it is not there, quit T3 Code and open it again.
+
+`Cmd+Option+A` (`Ctrl+Alt+A` on Linux and Windows) switches themes from anywhere.
+
+**Make your first captain**
+
+1. Press **+** beside **Captains** and choose **New captain…**
+2. Pick a ready-made one at the top. **Chief of staff** is a good first: it runs the others and needs no project.
+3. Change the face, name or job if you like, then choose **Create captain**. It opens, introduces itself and suggests a first thing to do.
+4. Add **Bug fixer**, **Reviewer** or **Changelog** the same way. These look after one project, so pick it under **Project**.
+
+Then talk to the chief. Ask for something, and it goes to the captain whose job it is.
+
+**Good to know**
+
+- Drag a thread onto a captain to hand it over. Right-click any thread and choose **Make this a captain…** to turn it into one.
+- Right-click a captain to edit it, give it a routine or move it.
+- The chief, reviewer and changelog captains come with a routine, which runs by itself and uses your plan. Set **Routine** to **No routine** if you do not want one.
+- The sliders button beside **+** changes sizes and what the sidebar shows.
+
 ## Update, go back, remove
 
 | To do this                         | Do this                                                                   |
