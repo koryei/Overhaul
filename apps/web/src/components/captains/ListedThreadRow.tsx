@@ -61,6 +61,7 @@ export const ListedThreadRow = memo(function ListedThreadRow({
       sortableId={threadKey}
       contextDrag={contextDrag}
       sortableDisabled={sortableDisabled}
+      onUnsortedDragStart={onHeldDragStart}
     />
   ) : (
     <HeldThreadRow {...props} threadKey={threadKey} onDragStart={onHeldDragStart} />
