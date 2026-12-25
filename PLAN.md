@@ -30,7 +30,7 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - The code is based on T3 Code 0.1.16. It runs in a browser against a T3 Code 0.1.17 server.
 - Compared with Nightly 0.1.18-nightly.20261224.6746: same protocol version, and every desktop
   function (93) and server call (254) that this build knows still exists.
-- Not yet tried inside the desktop app. That needs a Mac with Nightly.
+- Runs in the desktop app on a Mac (2026-12-24). Linux and Windows desktop apps are untried.
 
 ## Status
 
@@ -40,7 +40,8 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - [x] Batch 3: review, fixes and screenshots, done by the same session (helpers never started)
 - [x] Website in `site`, published from the branch `gh-pages`
 - [x] Merged into `main`, the default branch
-- [ ] Try it in the desktop app on a Mac with Nightly
+- [x] Released as 1.0.0
+- [x] Runs in the desktop app on a Mac
 
 ## Batches
 
