@@ -37,6 +37,7 @@ import {
   type MarkedText,
 } from "@t3tools/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
+import { BUNDLED_THEMES } from "./bundledThemes";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
@@ -397,6 +398,18 @@ function readStoredEnvironmentThemes(): ReadonlyArray<ThemeDefinition> {
   }
 }
 
+/** Adds the themes that ship with this interface. One with the same id from a server wins. */
+function withBundledThemes(
+  definitions: ReadonlyArray<ThemeDefinition>,
+): ReadonlyArray<ThemeDefinition> {
+  const missing = BUNDLED_THEMES.filter(
+    (bundled) => !definitions.some((definition) => definition.id === bundled.id),
+  );
+  return missing.length === 0
+    ? definitions
+    : [...definitions, ...publishedThemeDefinitions(missing)];
+}
+
 /**
  * Falls back to the last published set while the server connects, so boot and the
  * first render paint the selected palette. Kept alive because theme lookups read it
@@ -404,8 +417,9 @@ function readStoredEnvironmentThemes(): ReadonlyArray<ThemeDefinition> {
  */
 export const environmentThemeDefinitionsAtom = Atom.make((get) => {
   const published = get(publishedThemesAtom);
-  const definitions =
-    published === null ? readStoredEnvironmentThemes() : publishedThemeDefinitions(published);
+  const definitions = withBundledThemes(
+    published === null ? readStoredEnvironmentThemes() : publishedThemeDefinitions(published),
+  );
   const previous = Option.getOrNull(get.self<ReadonlyArray<ThemeDefinition>>());
   return previous !== null && Equal.equals(previous, definitions) ? previous : definitions;
 }).pipe(Atom.keepAlive, Atom.withLabel("web-environment-theme-definitions"));

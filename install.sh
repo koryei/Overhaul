@@ -5,10 +5,9 @@
 #   ./install.sh --rollback     go back to the build before the last update
 #   ./install.sh --uninstall    remove everything this script made
 #   ./install.sh --branch NAME  build another branch
-#   ./install.sh --no-theme     leave the Moonlight theme out
 #
-# Everything goes in one folder, ~/.local/share/overhaul (or $OVERHAUL_DIR). The one file outside
-# it is the Moonlight theme, in ~/.t3/userdata/themes. No telemetry and no background updates.
+# Everything goes in one folder, ~/.local/share/overhaul (or $OVERHAUL_DIR), and nothing outside it
+# changes. No telemetry and no background updates.
 set -euo pipefail
 
 name="Overhaul"
@@ -21,12 +20,11 @@ source_dir="$home/source"
 dist="$home/dist"
 previous="$home/previous"
 tools="$home/tools"
-themes="$HOME/.t3/userdata/themes"
 
 say() { printf '\n%s\n' "$*"; }
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,11p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; }
+usage() { sed -n '2,10p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; }
 
 # Only ever work in a folder this script made.
 check_home() {
@@ -96,16 +94,6 @@ swap_in() {
   mv "$page" "$dist/index.html"
 }
 
-add_theme() {
-  if [ -e "$themes/moonlight.json" ] || [ -e "$themes/moonlight.png" ]; then
-    say "You already have the Moonlight theme, so it stays as it is."
-    return
-  fi
-  mkdir -p "$themes"
-  cp "$source_dir/theme/moonlight.png" "$source_dir/theme/moonlight.json" "$themes/"
-  say "Added the Moonlight theme to $themes"
-}
-
 rollback() {
   [ -f "$stamp" ] && [ -f "$previous/index.html" ] || die "There is no earlier build to go back to."
   local swap="$home/staged"
@@ -122,17 +110,15 @@ uninstall() {
   fi
   rm -rf "${home:?}"
   say "Removed $home.
-The Moonlight theme stays in $themes, in case you use it.
 In T3 Code, choose View > Restore Bundled Frontend if you have not yet."
 }
 
 main() {
-  local action="install" theme="yes"
+  local action="install"
   while [ $# -gt 0 ]; do
     case "$1" in
       --rollback) action="rollback" ;;
       --uninstall) action="uninstall" ;;
-      --no-theme) theme="no" ;;
       --branch)
         [ $# -gt 1 ] || die "--branch needs a name."
         branch="$2"
@@ -160,7 +146,6 @@ main() {
   get_source
   find_vp
   build
-  if [ "$theme" = "yes" ]; then add_theme; fi
 
   say "Done. In T3 Code:
 

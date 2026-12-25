@@ -90,7 +90,7 @@ Creating your first captain turns on **Thread groups** (Settings > Labs) on that
 
 1. Open **Settings > Appearance**.
 2. Set the color scheme to **Dark**.
-3. Under **Themes**, choose **Moonlight**. If it is not there, quit T3 Code and open it again.
+3. Under **Themes**, choose **Moonlight**.
 
 `Cmd+Option+A` (`Ctrl+Alt+A` on Linux and Windows) switches themes from anywhere.
 
