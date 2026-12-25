@@ -36,8 +36,9 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 
 - [x] Batch 1: Captains in the sidebar, with tests, typecheck and build passing
 - [x] Batch 2a: native look in light, dark and Moonlight
-- [ ] Batch 2b: name, logo, README, credits, install script
-- [ ] Batch 3: independent review, fixes, screenshots, pull request into `base`
+- [x] Batch 2b: name, logo, README, credits, install script
+- [x] Batch 3: review, fixes and screenshots, done by the same session (helpers never started)
+- [ ] Try it in the desktop app on a Mac with Nightly, then merge the pull request into `base`
 
 ## Batches
 
