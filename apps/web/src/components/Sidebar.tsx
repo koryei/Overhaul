@@ -1463,8 +1463,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const sidebarPartition = partitionSidebar(listedThreads, {
     now: `${useNowMinute()}:00.000Z`,
     // A thread with no section already moves to Working inside the chat list.
+    // Only what Working itself would list may go, or the thread would land somewhere else.
     showsInWorking: (thread) =>
-      gathersWorking && thread.group != null && !stayPutKeys.includes(threadShellKey(thread)),
+      gathersWorking &&
+      thread.group != null &&
+      thread.pinnedAt == null &&
+      isThreadWorking(thread) &&
+      !stayPutKeys.includes(threadShellKey(thread)),
     inScope: (thread) =>
       chosenScopeProjectKeys === null ||
       chosenScopeProjectKeys.has(`${thread.environmentId}:${thread.projectId}`),
@@ -2292,15 +2297,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (listMotionRef.current === motion) listMotionRef.current = null;
       if (shiftGuardRef.current === shiftGuard) shiftGuardRef.current = null;
       if (threadListRef.current === node) threadListRef.current = null;
-    };
-  };
-
-  const attachTreeRef = (node: HTMLUListElement) => {
-    const detachMotion = attachListMotionRef(node);
-    const detachTree = attachSidebarTree(node);
-    return () => {
-      detachTree?.();
-      detachMotion();
     };
   };
 
@@ -4279,8 +4275,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           );
     if (choice) await snoozeThreads(section, choice);
   };
-  const renderHeldThread = (thread: EnvironmentThreadShell, style: RowStyle) =>
-    renderRow(thread, threadShellKey(thread), HELD_ROWS[style]);
+  const renderHeldThread = (
+    thread: EnvironmentThreadShell,
+    style: RowStyle,
+    navigationParent?: string,
+  ) => renderRow(thread, threadShellKey(thread), { ...HELD_ROWS[style], navigationParent });
   return (
     <SidebarFolderDrop>
       <SidebarContent
@@ -4334,7 +4333,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </div>
         }
       >
-        <SidebarGroup className="flex-1" role="presentation" data-sidebar-thread-list="">
+        <SidebarGroup
+          // Arrow keys run through captains, sections and the list below as one.
+          ref={isSearchingThreads ? undefined : attachSidebarTree}
+          className="flex-1"
+          role="presentation"
+          data-sidebar-thread-list=""
+        >
           {isSearchingThreads ? null : (
             <SidebarNav
               threads={threads}
@@ -4538,7 +4543,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 snoozedThreadCount={snoozedThreads.length}
               >
                 <ul
-                  ref={attachTreeRef}
+                  ref={attachListMotionRef}
                   {...{ [DROP.chats]: "" }}
                   // Presentation flattens VoiceOver's list interaction boundary while preserving descendant
                   // controls.
