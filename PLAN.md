@@ -11,6 +11,34 @@ refurnish's interface with Captains' permanent sidebar agents.
 - Captains by SoulSniper-V2: https://github.com/SoulSniper-V2/captains
 - Both build on T3 Code by T3 Tools Inc.: https://github.com/pingdotgg/t3code
 
+## How the two fit together
+
+Captains and their sections sit above refurnish's list. Where both had an answer, this is what we chose:
+
+| Overlap                    | Choice                                                                                    | Why                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Thread groups and sections | Sections, with the actions groups had (settle, snooze, pick a project)                    | Both are the same thing on the server, so showing both would list threads twice |
+| Two Working lists          | refurnish's one. "Gather working threads" in Customize also pulls threads out of sections | refurnish keeps a group whole while it works                                    |
+| Inbox and Active views     | Kept, in one row with Calendar                                                            | They cover crews and sections, which Needs you does not                         |
+| Header                     | refurnish's, with its artwork                                                             | Captains removed it only to save room                                           |
+| Colors, headings, marks    | refurnish's theme tokens                                                                  | Captains then follow light, dark and custom themes                              |
+
+Not carried over: refurnish's _pinned groups_ (move a section up instead).
+
+## Compatibility (checked 2026-12-24)
+
+- The code is based on T3 Code 0.1.16. It runs in a browser against a T3 Code 0.1.17 server.
+- Compared with Nightly 0.1.18-nightly.20261224.6746: same protocol version, and every desktop
+  function (93) and server call (254) that this build knows still exists.
+- Not yet tried inside the desktop app. That needs a Mac with Nightly.
+
+## Status
+
+- [x] Batch 1: Captains in the sidebar, with tests, typecheck and build passing
+- [x] Batch 2a: native look in light, dark and Moonlight
+- [ ] Batch 2b: name, logo, README, credits, install script
+- [ ] Batch 3: independent review, fixes, screenshots, pull request into `base`
+
 ## Batches
 
 1. **Port Captains onto refurnish.** Captains' patches do not apply cleanly (the sidebar
