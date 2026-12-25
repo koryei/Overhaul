@@ -2211,8 +2211,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ? null
         : (latestReplyLine(thread) ??
           (workStatus === "waiting"
-            ? (thread.pendingBackgroundTasks.find((task) => task.awaited === true)?.description ??
-              null)
+            ? thread.pendingBackgroundTasks.find((task) => task.awaited === true)?.description
             : null) ??
           projectLine ??
           statusWord);
