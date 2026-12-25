@@ -652,9 +652,11 @@ export function SortableThreadRow(
     sortableId: string;
     sortableDisabled: boolean;
     contextDrag: boolean;
+    /** Drags a row that keeps its place in the list, such as one in Needs you, somewhere else. */
+    onUnsortedDragStart?: ((threadKey: string, event: PointerEvent) => void) | undefined;
   },
 ) {
-  const { sortableId, sortableDisabled, contextDrag, ...rowProps } = props;
+  const { sortableId, sortableDisabled, contextDrag, onUnsortedDragStart, ...rowProps } = props;
   const canOperateThread = useEnvironmentScope(
     rowProps.thread.environmentId,
     AuthOrchestrationOperateScope,
@@ -670,7 +672,13 @@ export function SortableThreadRow(
   // dnd-kit memoizes each field but not the bag, so the memoized row would
   // rerender on every shell update without this.
   const bag = {
-    listeners,
+    listeners:
+      sortableDisabled && canOperateThread && !rowProps.isRenaming && onUnsortedDragStart
+        ? {
+            onPointerDown: (event: ReactPointerEvent) =>
+              onUnsortedDragStart(sortableId, event.nativeEvent),
+          }
+        : listeners,
     setNodeRef,
     // A drag gives every row a zero offset when it finds its first target. Null keeps the rows
     // that stay in place from rendering again.
