@@ -718,7 +718,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                 className={isTiny ? "size-5.25" : "size-7"}
               />
               <span className={cn("absolute -end-1.5 -bottom-1 flex", isTiny && TINY_BADGE_CLASS)}>
-                <PresenceBadge presence={captainPresence(captain)} />
+                <PresenceBadge onFace presence={captainPresence(captain)} />
               </span>
             </span>
             <span className={cn("min-w-0 flex-1", isTiny && "flex items-baseline gap-2")}>
@@ -823,7 +823,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               className={isTiny ? "size-7" : isSmall ? "size-8.75" : "size-10.5"}
             />
             <span className={cn("absolute -end-1.5 -bottom-0.5 flex", isTiny && TINY_BADGE_CLASS)}>
-              <PresenceBadge presence={presence} />
+              <PresenceBadge onFace presence={presence} />
             </span>
           </span>
           {isTiny && !jump ? null : (
