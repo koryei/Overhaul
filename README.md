@@ -59,7 +59,7 @@ You need the Nightly version of [T3 Code](https://t3.codes/download) and [git](h
    less overhaul-install.sh
    ```
 
-2. Run it. It builds the interface on your computer, which takes a few minutes and a few gigabytes of space. Everything goes in `~/.local/share/overhaul`, and your shell settings stay as they are.
+2. Run it. It builds the interface on your computer, which takes a few minutes and about 3 GB of space. Everything goes in `~/.local/share/overhaul`, and your shell settings stay as they are.
 
    ```sh
    bash overhaul-install.sh
@@ -89,7 +89,7 @@ Creating your first captain turns on **Thread groups** (Settings > Labs) on that
 | Go back to T3 Code's own interface | **View > Restore Bundled Frontend**. It works even if this one is stuck   |
 | Remove everything                  | Restore the bundled frontend, then `bash overhaul-install.sh --uninstall` |
 
-If an update fails, the version you had keeps working. Nothing updates by itself, and Overhaul sends no data of its own.
+If an update fails, the version you had keeps working. Nothing updates by itself. Overhaul adds no tracking of its own; what T3 Code itself collects is still up to your T3 Code settings.
 
 ## Where it works
 
