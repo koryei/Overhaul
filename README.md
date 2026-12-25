@@ -132,6 +132,8 @@ If you publish your own version, give it its own name and logo. T3 Code's name a
 
 [Report a bug](https://github.com/koryei/Overhaul/issues/new?template=bug.yml). If it is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). Please do not send bugs in Overhaul to refurnish or Captains.
 
+Found a security problem? [Report it privately](https://github.com/koryei/Overhaul/security/advisories/new). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Thanks
 
 Almost everything good here was made by someone else:
