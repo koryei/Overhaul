@@ -1,10 +1,31 @@
-/* Captains move one pixel of their own grid at a time, so they stay crisp. */
-.captain-eyes {
+/* --captain-hue is a captain's own color. Its parts read it here, so each follows the theme. */
+[data-captain-rail] {
+  border-color: color-mix(in srgb, var(--captain-hue) 40%, var(--sidebar-border));
+}
+
+/* Where a drop would land. */
+[data-captain-target] {
+  background: color-mix(in srgb, var(--captain-hue) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--captain-hue) 50%, transparent);
+}
+
+/* Light from the face itself: it stands still, so it costs nothing while a captain works. */
+[data-captain-glow] {
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--captain-hue) 22%, transparent),
+    transparent 66%
+  );
+}
+
+/* Captains move one pixel of their own grid at a time, so they stay crisp. Every animation holds
+   each step still, because one that repaints all the time keeps the GPU busy. */
+[data-captain-eyes] {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-[data-mood="asleep"] .captain-eyes {
+[data-mood="asleep"] [data-captain-eyes] {
   transform: translateY(40%) scaleY(0.4);
 }
 
@@ -23,8 +44,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-mood="awake"] .captain-eyes {
-    animation: captain-blink 6s var(--captain-delay, 0s) infinite;
+  [data-mood="awake"] [data-captain-eyes] {
+    animation: captain-blink 6s var(--captain-delay, 0s) step-end infinite;
   }
 
   svg[data-mood="working"] {
@@ -39,23 +60,18 @@
     animation: captain-breathe 4.8s step-end infinite;
   }
 
-  .captain-ghost {
+  [data-captain-ghost] {
     animation: captain-lift 0.16s ease-out both;
-  }
-
-  .captain-glow {
-    animation: captain-glow 2.8s ease-in-out infinite;
   }
 }
 
 @keyframes captain-blink {
   0%,
-  95%,
-  100% {
+  98% {
     transform: none;
   }
 
-  97% {
+  96% {
     transform: scaleY(0.1);
   }
 }
@@ -99,16 +115,6 @@
 @keyframes captain-lift {
   from {
     opacity: 0;
-    transform: scale(0.94);
-  }
-
-  to {
-    transform: rotate(-1.2deg);
-  }
-}
-
-@keyframes captain-glow {
-  50% {
-    opacity: 0.45;
+    transform: scale(0.96);
   }
 }

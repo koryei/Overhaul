@@ -1,11 +1,11 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { getLocale } from "gt-react";
-import { ActivityIcon, CalendarClockIcon, LaptopIcon, MessageCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cn } from "~/lib/utils";
+import { ActivityIcon, CalendarClockIcon, LaptopIcon, MessageCircleIcon } from "~/classicIcons";
 import { useThreadVisibleTurnItems } from "../../state/entities";
+import { InboxRowMark } from "../sidebar/SidebarThreadRow";
 import {
   type Captain,
   type CaptainPresence,
@@ -24,32 +24,26 @@ const PRESENCE_LABEL: Record<CaptainPresence, string | null> = {
   idle: null,
 };
 
+/** The marks thread rows use, on a disc that sets them off from a face. */
 export function PresenceBadge({ presence }: { presence: CaptainPresence }) {
   const label = PRESENCE_LABEL[presence];
   if (label === null) return null;
-  return presence === "working" ? (
+  return (
     <span
       role="img"
       aria-label={label}
-      className="inline-flex h-3 w-4.5 items-center justify-center gap-0.5 rounded-full bg-emerald-700 ring-2 ring-sidebar"
+      className="flex size-3.5 items-center justify-center rounded-full bg-sidebar"
     >
-      {[0, 1, 2].map((dot) => (
-        <span
-          key={dot}
-          className="size-0.5 animate-pulse bg-white motion-reduce:animate-none"
-          style={{ animationDelay: `${dot * 200}ms` }}
+      {presence === "working" ? (
+        <InboxRowMark kind="quiet" activity="working" label={undefined} />
+      ) : (
+        <InboxRowMark
+          kind={presence === "attention" ? "needs" : "unread"}
+          activity={null}
+          label={undefined}
         />
-      ))}
-    </span>
-  ) : (
-    <span
-      role="img"
-      aria-label={label}
-      className={cn(
-        "block size-2.5 rounded-full ring-2 ring-sidebar",
-        presence === "attention" ? "bg-amber-500" : "bg-blue-500",
       )}
-    />
+    </span>
   );
 }
 
@@ -103,9 +97,9 @@ export function CaptainCard(props: {
   const isBusy = props.presenceOf(captain.thread) === "working";
   const crew = captain.workers;
   return (
-    <div className="flex w-64 min-w-0 flex-col gap-2.5 px-1 py-2 text-xs">
+    <div className="flex w-64 min-w-0 flex-col gap-3 px-1 py-2 text-xs">
       <div className="flex items-center gap-3">
-        <PixelAvatar look={captain.look} className="size-11" />
+        <PixelAvatar look={captain.look} className="size-10.5" />
         <div className="min-w-0">
           <div className="truncate font-medium text-foreground text-sm" dir="auto">
             {captain.thread.title}
@@ -118,7 +112,7 @@ export function CaptainCard(props: {
       <div className="grid gap-1.5">
         {isBusy && doing
           ? fact(
-              <ActivityIcon className="size-3 text-emerald-600 dark:text-emerald-400" />,
+              <ActivityIcon className="size-3 text-foreground" />,
               <span className="line-clamp-2 break-words" dir="auto">
                 {doing}
               </span>,

@@ -4,6 +4,7 @@ import { getLocale } from "gt-react";
 import { type MouseEvent, useState } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 import type { Captain } from "./captains.logic";
 import { PixelAvatar } from "./PixelAvatar";
@@ -66,37 +67,46 @@ export function CalendarView(props: {
       else if (picked === "delete") void deleteRoutine(routine);
     };
     return (
-      <button
+      <SharedTooltipTrigger
         key={`${task.id}:${at}`}
-        type="button"
-        title={task.prompt}
-        onClick={() => (thread ? props.onOpen(thread) : manage())}
-        onContextMenu={(event) => void openMenu(event)}
-        className={cn(props.rowClassName, "gap-2.5 px-2 py-1.5", !isLive(task) && "opacity-60")}
+        label={task.prompt}
+        side="right"
+        render={
+          <button
+            type="button"
+            onClick={() => (thread ? props.onOpen(thread) : manage())}
+            onContextMenu={(event) => void openMenu(event)}
+            className={cn(
+              props.rowClassName,
+              "flex items-center gap-2.5 px-2 py-1.5",
+              !isLive(task) && "opacity-60",
+            )}
+          />
+        }
       >
         {captain ? (
-          <PixelAvatar look={captain.look} className="size-6" />
+          <PixelAvatar look={captain.look} className="size-5.25" />
         ) : (
-          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
+          <span aria-hidden className="flex size-5.25 shrink-0 items-center justify-center">
             <span className="size-2 rounded-full border-2 border-sidebar-muted-foreground" />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm" dir="auto">
+          <span className="block truncate font-medium text-inbox-title" dir="auto">
             {captain ? task.prompt : task.title}
           </span>
-          <span className="block truncate text-sidebar-muted-foreground text-xs">
+          <span className="block truncate text-inbox-detail text-sidebar-muted-foreground">
             {captain ? captain.thread.title : null}
             {captain && at === null ? " · " : null}
             {captain && at !== null ? null : <RoutineTiming routine={routine} />}
           </span>
         </span>
         {at === null ? null : (
-          <span className="shrink-0 text-sidebar-muted-foreground text-xs tabular-nums">
+          <span className="shrink-0 text-inbox-detail text-sidebar-muted-foreground tabular-nums">
             {dateLabel(at, { hour: "numeric", minute: "2-digit" })}
           </span>
         )}
-      </button>
+      </SharedTooltipTrigger>
     );
   };
 
@@ -110,35 +120,35 @@ export function CalendarView(props: {
             aria-label={dateLabel(day, { weekday: "long", month: "long", day: "numeric" })}
             aria-pressed={chosen === day}
             onClick={() => setChosen((current) => (current === day ? null : day))}
-            className="flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border border-transparent py-1.5 outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:border-indigo-500/40 aria-pressed:bg-indigo-500/12"
+            className="flex cursor-pointer flex-col items-center gap-0.5 rounded-md py-1.5 text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-sidebar-row-active aria-pressed:text-sidebar-foreground"
           >
-            <span className="text-2xs text-sidebar-muted-foreground">
-              {dateLabel(day, { weekday: "narrow" })}
-            </span>
+            <span className="text-2xs">{dateLabel(day, { weekday: "narrow" })}</span>
             <span
               className={cn(
                 "text-sm tabular-nums",
-                day === days[0] && "font-semibold text-indigo-600 dark:text-indigo-300",
+                day === days[0] && "font-semibold text-sidebar-foreground",
               )}
             >
               {new Date(day).getDate()}
             </span>
             <span
               aria-hidden
-              className={cn("size-1 rounded-full", runsOn(day).length > 0 && "bg-blue-500")}
+              className={cn(
+                "size-1 rounded-full",
+                runsOn(day).length > 0 && "bg-sidebar-foreground/60",
+              )}
             />
           </button>
         ))}
       </div>
       {shownDays.map((day) => (
         <section key={day} className="pt-1">
-          <h3 className="flex items-center gap-2 px-2 py-1 font-semibold text-sidebar-muted-foreground text-xs uppercase tracking-widest">
+          <h3 className="flex h-8 items-center px-2 font-medium text-sidebar-muted-foreground text-xs">
             {day === days[0]
               ? "Today"
               : day === days[1]
                 ? "Tomorrow"
                 : dateLabel(day, { weekday: "long" })}
-            <span aria-hidden className="h-px flex-1 bg-sidebar-border" />
           </h3>
           {runsOn(day).map((run) => row(run, run.at))}
           {runsOn(day).length === 0 ? (
@@ -148,9 +158,8 @@ export function CalendarView(props: {
       ))}
       {chosen === null && others.length > 0 ? (
         <section className="pt-1">
-          <h3 className="flex items-center gap-2 px-2 py-1 font-semibold text-sidebar-muted-foreground text-xs uppercase tracking-widest">
+          <h3 className="flex h-8 items-center px-2 font-medium text-sidebar-muted-foreground text-xs">
             Later and paused
-            <span aria-hidden className="h-px flex-1 bg-sidebar-border" />
           </h3>
           {others.map((routine) => row(routine, null))}
         </section>

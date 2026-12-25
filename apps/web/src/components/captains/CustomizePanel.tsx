@@ -1,8 +1,9 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+import { ChevronRightIcon, SlidersHorizontalIcon } from "~/classicIcons";
+import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Switch } from "../ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
@@ -30,7 +31,7 @@ const CAPTAIN_SIZES = [
 
 export const VIEWS = [
   { value: "inbox", label: "Inbox" },
-  { value: "active", label: "Active work" },
+  { value: "active", label: "Active" },
   { value: "calendar", label: "Calendar" },
 ] as const;
 
@@ -73,7 +74,6 @@ function Toggle(props: { label: string; checked: boolean; onChange: (checked: bo
 
 /** Every choice about how the sidebar looks, applied as you make it. */
 export function CustomizePanel(props: {
-  readonly triggerClassName: string;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
     readonly label: string;
@@ -85,8 +85,10 @@ export function CustomizePanel(props: {
   const divider = <div className="h-px bg-border" />;
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger aria-label="Customize sidebar" className={props.triggerClassName}>
-        <SlidersHorizontalIcon className="size-4" />
+      <PopoverTrigger
+        render={<Button size="icon-xs" variant="ghost-muted" aria-label="Customize sidebar" />}
+      >
+        <SlidersHorizontalIcon />
       </PopoverTrigger>
       <PopoverPopup align="start" side="bottom" width="sm" aria-label="Customize sidebar">
         <div className="grid gap-3.5">
@@ -124,12 +126,12 @@ export function CustomizePanel(props: {
           {divider}
           <div className="grid gap-2.5">
             <Toggle
-              label="Move working threads to Working"
+              label="Gather working threads"
               checked={options.gathersWorking}
               onChange={(gathersWorking) => changeOptions({ gathersWorking })}
             />
             <Toggle
-              label="Keep captains' threads open"
+              label="Keep crews open"
               checked={options.crews}
               onChange={(crews) => changeOptions({ crews })}
             />

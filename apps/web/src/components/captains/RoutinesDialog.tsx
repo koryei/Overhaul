@@ -1,6 +1,6 @@
-import { PauseIcon, PlayIcon, SkipForwardIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { PauseIcon, PlayIcon, Trash2Icon, ZapIcon } from "~/classicIcons";
 import { ScheduledRelativeLabel } from "../settings/ScheduledRelativeLabel";
 import { Button } from "../ui/button";
 import {
@@ -12,6 +12,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Captain } from "./captains.logic";
 import { PixelAvatar } from "./PixelAvatar";
 import { isRoutineValid, RoutineFields, useScheduleLabel } from "./RoutineFields";
@@ -73,10 +74,10 @@ export function RoutinesDialog(props: { readonly captain: Captain; readonly onCl
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <DialogPopup className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
             <PixelAvatar look={look} className="size-7" />
-            {thread.title}
-          </DialogTitle>
+            <DialogTitle>{thread.title}</DialogTitle>
+          </div>
           <DialogDescription>
             Routines run in this captain's thread, so it remembers what it did last time.
           </DialogDescription>
@@ -88,16 +89,20 @@ export function RoutinesDialog(props: { readonly captain: Captain; readonly onCl
               return (
                 <li key={task.id} className="flex items-center gap-1 rounded-lg border px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm" dir="auto" title={task.prompt}>
+                    <SharedTooltipTrigger
+                      render={<p className="truncate text-sm" dir="auto" />}
+                      label={task.prompt}
+                      align="start"
+                    >
                       {task.prompt}
-                    </p>
+                    </SharedTooltipTrigger>
                     <p className="truncate text-muted-foreground text-xs">
                       <RoutineTiming routine={routine} />
                     </p>
                   </div>
                   {control(
                     "Run now",
-                    <SkipForwardIcon className="size-3.5" />,
+                    <ZapIcon className="size-3.5" />,
                     () => void act(runRoutine(routine)),
                   )}
                   {control(

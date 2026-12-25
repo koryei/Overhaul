@@ -22,6 +22,7 @@ import { DEFAULT_ROUTINE, plannedRuns, routineSchedule } from "./routines";
 import { SPRITES } from "./sprites";
 import { STARTERS } from "./starters";
 
+const decodeGroup = Schema.decodeSync(ThreadGroup);
 const NOW = "2026-12-20T12:00:00.000Z";
 const LATER = "2026-12-20T13:00:00.000Z";
 
@@ -94,7 +95,7 @@ describe("captains", () => {
       role: long,
       section: long,
     });
-    expect(() => Schema.decodeUnknownSync(ThreadGroup)(group)).not.toThrow();
+    expect(() => decodeGroup(group)).not.toThrow();
     expect(group.id).toBe("captain-mcp-1");
     expect(parseCaptainGroupName(group.name).role).not.toBe("");
   });

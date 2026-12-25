@@ -12,19 +12,25 @@ import type {
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  type ComponentType,
+  type CSSProperties,
+  Fragment,
+  type MouseEvent,
+  type ReactNode,
+  useState,
+} from "react";
+import { create } from "zustand";
+
+import {
   CalendarClockIcon,
-  CalendarDaysIcon,
+  CalendarIcon,
   ChevronDownIcon,
   EllipsisIcon,
   InboxIcon,
   ListTodoIcon,
-  type LucideIcon,
   MessagesSquareIcon,
   PlusIcon,
-} from "lucide-react";
-import { type CSSProperties, Fragment, type MouseEvent, type ReactNode, useState } from "react";
-import { create } from "zustand";
-
+} from "~/classicIcons";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -33,8 +39,10 @@ import { groupIconColor } from "../../projectIconColors";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon, ThreadGroupIcon } from "../ProjectFavicon";
 import { resolveThreadLastVisitedAt, type ThreadGroupDestination } from "../Sidebar.logic";
-import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
+import { RelativeTimeLabel, sidebarRowActive, sidebarRowIdle } from "../sidebar/SidebarThreadRow";
 import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
+import { Button } from "../ui/button";
+import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { cn, randomUUID } from "~/lib/utils";
 import { CalendarView } from "./CalendarView";
@@ -100,24 +108,23 @@ export function useLastVisited() {
 }
 
 const ROW_CLASS =
-  "group/captain-row flex w-full min-w-0 cursor-pointer items-center rounded-lg border border-transparent text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
-const ICON_BUTTON_CLASS =
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
-const TIME_CLASS = "shrink-0 text-sidebar-muted-foreground text-xs tabular-nums";
+  "group/captain-row w-full min-w-0 cursor-pointer rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+const DETAIL_CLASS = "text-inbox-detail text-sidebar-muted-foreground";
+const TIME_CLASS = "shrink-0 text-inbox-detail text-sidebar-muted-foreground tabular-nums";
+/** Shows a heading's buttons when the pointer or the keyboard reaches it. */
+const HEADING_ACTIONS_CLASS =
+  "flex shrink-0 items-center opacity-0 group-focus-within/heading:opacity-100 group-hover/heading:opacity-100 has-[[data-popup-open]]:opacity-100 any-pointer-coarse:opacity-100";
 /** The captain or section color, set on an element and read by its children. */
-const HUE = "--captain-hue";
-const hue = (color: string) => ({ [HUE]: color }) as CSSProperties;
-const TARGET_CLASS =
-  "bg-[color-mix(in_srgb,var(--captain-hue)_14%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--captain-hue)_55%,transparent)] ring-inset";
-const OPEN_CLASS =
-  "border-[color-mix(in_srgb,var(--captain-hue)_50%,transparent)] bg-[color-mix(in_srgb,var(--captain-hue)_16%,transparent)] hover:bg-[color-mix(in_srgb,var(--captain-hue)_20%,transparent)]";
+const hue = (color: string) => ({ "--captain-hue": color }) as CSSProperties;
+/** Marks where a drop would land; the stylesheet draws it in the element's own hue. */
+const targeted = (isTarget: boolean) => (isTarget ? { "data-captain-target": "" } : {});
 
 export type SidebarView = "inbox" | "active" | "calendar" | null;
 
-const VIEW_ICONS: Record<Exclude<SidebarView, null>, LucideIcon> = {
+const VIEW_ICONS: Record<Exclude<SidebarView, null>, ComponentType<{ className?: string }>> = {
   inbox: InboxIcon,
   active: ListTodoIcon,
-  calendar: CalendarDaysIcon,
+  calendar: CalendarIcon,
 };
 
 export function SidebarNav(props: {
@@ -135,7 +142,7 @@ export function SidebarNav(props: {
   );
   if (shown.length === 0) return null;
   return (
-    <nav aria-label="Views" className="flex flex-col gap-px pb-1">
+    <nav aria-label="Views" className="flex gap-0.5 px-0.5 pb-1">
       {shown.map(({ value, label }) => {
         const Icon = VIEW_ICONS[value];
         const isOpen = props.view === value;
@@ -147,18 +154,19 @@ export function SidebarNav(props: {
             onClick={() => props.onViewChange(isOpen ? null : value)}
             className={cn(
               ROW_CLASS,
-              "h-9 gap-3 px-2 text-sm",
-              isOpen && "border-primary/40 bg-primary/12 hover:bg-primary/16",
+              "flex h-8 w-auto flex-auto items-center justify-center gap-1 px-1 font-medium text-xs",
+              isOpen
+                ? sidebarRowActive
+                : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
             )}
           >
-            <Icon
-              className={cn(
-                "size-4.5 shrink-0 text-sidebar-muted-foreground",
-                isOpen && "text-sidebar-foreground",
-              )}
-            />
-            <span className="flex-1">{label}</span>
-            {counts[value] > 0 ? <span className={TIME_CLASS}>{counts[value]}</span> : null}
+            <Icon className="size-3.5 shrink-0" />
+            <span className="truncate">{label}</span>
+            {counts[value] > 0 ? (
+              <span className="font-normal text-inbox-detail tabular-nums opacity-80">
+                {counts[value]}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -223,17 +231,17 @@ export interface CaptainSidebarProps {
 
 const DropLine = () => (
   <li aria-hidden className="relative z-10 h-0 list-none">
-    <span className="absolute inset-x-1.5 -top-px h-0.5 rounded-full bg-primary" />
+    <span className="absolute inset-x-1.5 -top-px h-0.5 rounded-full bg-sidebar-foreground/60" />
   </li>
 );
 
 /** A drop place that takes over a header's buttons during a drag, so nothing below it moves. */
 const dropPill = (isTarget: boolean) =>
   cn(
-    "flex h-7 items-center gap-1 rounded-md border border-dashed px-2 text-xs",
+    "flex h-6 items-center gap-1 rounded-md px-2 text-xs",
     isTarget
-      ? "border-primary bg-primary/15 text-sidebar-foreground"
-      : "border-sidebar-border text-sidebar-muted-foreground",
+      ? "bg-sidebar-foreground/10 text-sidebar-foreground"
+      : "bg-sidebar-foreground/5 text-sidebar-muted-foreground",
   );
 
 /** Scales a badge to the smallest faces. */
@@ -602,7 +610,8 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
 
   const crewRows = (captain: Captain) => (
     <ul
-      className="my-0.5 ms-3.5 flex flex-col gap-px border-s-2 border-[color-mix(in_srgb,var(--captain-hue)_45%,transparent)] ps-1.5"
+      data-captain-rail
+      className="my-0.5 ms-2.5 flex flex-col gap-px border-s ps-1"
       style={hue(LOOK_COLORS[captain.look.color])}
     >
       {captain.workers.map((worker) => props.renderThread(worker, options.rows))}
@@ -627,10 +636,10 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
     const own = presenceOf(captain.thread);
     const busy = captain.workers.filter((worker) => presenceOf(worker) === "working").length;
     if (captainPresence(captain) === "attention")
-      return <span className="text-amber-600 dark:text-amber-400">Needs your answer</span>;
+      return <span className="text-warning-foreground">Needs your answer</span>;
     if (own === "working" || busy > 0)
       return (
-        <span className="text-emerald-600 dark:text-emerald-400">
+        <span className="text-sidebar-foreground/80">
           {busy > 0 ? `${busy} ${busy === 1 ? "thread" : "threads"} running` : "Working"}
         </span>
       );
@@ -646,13 +655,17 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       <button
         type="button"
         aria-expanded={isExpanded}
-        aria-label={`${captain.workers.length} threads under ${captain.thread.title}`}
+        aria-label={`${captain.workers.length} ${captain.workers.length === 1 ? "thread" : "threads"} under ${captain.thread.title}`}
         onClick={() => arranged.toggleCrew(captain.key)}
-        className="flex h-4 cursor-pointer items-center gap-0.5 rounded-full bg-sidebar-control-surface px-1.5 text-2xs text-sidebar-muted-foreground tabular-nums outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="group/crew flex h-4 min-w-4 cursor-pointer items-center justify-center gap-0.5 rounded-sm px-1 text-2xs text-sidebar-muted-foreground tabular-nums outline-none hover:bg-sidebar-foreground/10 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {captain.workers.length}
+        {/* At rest the number is enough. The arrow says what a click does. */}
         <ChevronDownIcon
-          className={cn("size-2.5 transition-transform", !isExpanded && "-rotate-90")}
+          className={cn(
+            "hidden size-2.5 group-focus-visible/crew:block group-hover/crew:block",
+            !isExpanded && "-rotate-90",
+          )}
         />
       </button>
     );
@@ -672,12 +685,16 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         key={captain.key}
         {...crewZone(captain)}
         style={hue(LOOK_COLORS[captain.look.color])}
-        className={cn("rounded-lg", takesCrew(captain) && TARGET_CLASS)}
+        {...targeted(takesCrew(captain))}
+        className="rounded-md"
       >
         <div
           {...captainDragProps(captain)}
           onContextMenu={(event) => void captainMenu(event, captain)}
-          className={cn(ROW_CLASS, isActive && OPEN_CLASS)}
+          className={cn(
+            "group/captain-row flex w-full min-w-0 items-center rounded-md",
+            isActive ? sidebarRowActive : sidebarRowIdle,
+          )}
         >
           <ThreadHoverCardTrigger
             card={card(captain)}
@@ -688,8 +705,8 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => props.onOpen(refOf(thread))}
                 className={cn(
-                  "flex min-w-0 flex-1 cursor-pointer items-center rounded-lg ps-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  isTiny ? "gap-2 py-1" : "gap-3 py-2",
+                  "flex min-w-0 flex-1 cursor-pointer items-center rounded-md ps-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  isTiny ? "gap-2 py-1.5" : "gap-2.5 py-1.5",
                 )}
               />
             }
@@ -698,23 +715,18 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               <PixelAvatar
                 look={captain.look}
                 mood={mood(captain)}
-                className={isTiny ? "size-5" : "size-9"}
+                className={isTiny ? "size-5.25" : "size-7"}
               />
-              <span
-                className={cn("absolute -end-1.5 -bottom-0.5 flex", isTiny && TINY_BADGE_CLASS)}
-              >
+              <span className={cn("absolute -end-1.5 -bottom-1 flex", isTiny && TINY_BADGE_CLASS)}>
                 <PresenceBadge presence={captainPresence(captain)} />
               </span>
             </span>
             <span className={cn("min-w-0 flex-1", isTiny && "flex items-baseline gap-2")}>
-              <span className="block truncate font-medium text-sm" dir="auto">
+              <span className="block truncate font-medium text-inbox-title" dir="auto">
                 {thread.title}
               </span>
               <span
-                className={cn(
-                  "block truncate text-sidebar-muted-foreground text-xs",
-                  isTiny && "min-w-0 flex-1",
-                )}
+                className={cn("block truncate", DETAIL_CLASS, isTiny && "min-w-0 flex-1")}
                 dir="auto"
               >
                 {statusLine(captain)}
@@ -733,7 +745,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             <span className="flex h-4 items-center gap-1.5">
               {next && !isTiny ? (
                 <span
-                  className={cn(TIME_CLASS, "flex items-center gap-1 text-2xs")}
+                  className={cn(TIME_CLASS, "flex items-center gap-1")}
                   aria-label={`Next run ${nextRunLabel(next, now)}`}
                 >
                   <CalendarClockIcon className="size-3" />
@@ -758,6 +770,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       <div
         key={captain.key}
         {...crewZone(captain)}
+        {...targeted(takesCrew(captain))}
         {...captainDragProps(captain)}
         onPointerEnter={(event) => {
           const tile = event.currentTarget;
@@ -768,13 +781,12 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         }}
         style={hue(LOOK_COLORS[captain.look.color])}
         className={cn(
-          "relative rounded-xl",
-          takesCrew(captain) && TARGET_CLASS,
+          "relative rounded-lg",
           dragItem?.kind === "captain" && dragItem.captain.key === captain.key && "opacity-40",
         )}
       >
         {lineBefore("tiles", captain.key) ? (
-          <span className="absolute inset-y-2 -start-1 w-0.5 rounded-full bg-primary" />
+          <span className="absolute inset-y-2 -start-0.5 w-0.5 rounded-full bg-sidebar-foreground/60" />
         ) : null}
         <ThreadHoverCardTrigger
           card={card(captain)}
@@ -790,33 +802,27 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               onContextMenu={(event) => void captainMenu(event, captain)}
               className={cn(
                 ROW_CLASS,
-                "relative flex-col overflow-hidden rounded-xl",
+                "relative flex flex-col items-center overflow-hidden rounded-lg",
                 isTiny
                   ? "px-0.5 py-1.5"
                   : isSmall
                     ? "gap-1 px-0.5 pt-2 pb-1.5"
-                    : "gap-1.5 px-1 pt-3 pb-2",
-                isActive && OPEN_CLASS,
+                    : "gap-1.5 px-0.5 pt-2.5 pb-2",
+                isActive ? sidebarRowActive : sidebarRowIdle,
               )}
             />
           }
         >
           {isActive || presence === "working" ? (
-            <span
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,color-mix(in_srgb,var(--captain-hue)_30%,transparent),transparent_68%)]",
-                presence === "working" && options.motion && "captain-glow",
-              )}
-            />
+            <span aria-hidden data-captain-glow className="pointer-events-none absolute inset-0" />
           ) : null}
           <span className="relative transition-transform duration-150 group-hover/captain-row:-translate-y-0.5 motion-reduce:transition-none">
             <PixelAvatar
               look={captain.look}
               mood={mood(captain)}
-              className={isTiny ? "size-7" : isSmall ? "size-8" : "size-12"}
+              className={isTiny ? "size-7" : isSmall ? "size-8.75" : "size-10.5"}
             />
-            <span className={cn("absolute -end-1.5 bottom-0 flex", isTiny && TINY_BADGE_CLASS)}>
+            <span className={cn("absolute -end-1.5 -bottom-0.5 flex", isTiny && TINY_BADGE_CLASS)}>
               <PresenceBadge presence={presence} />
             </span>
           </span>
@@ -824,11 +830,8 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             <span
               className={cn(
                 "relative w-full truncate text-center font-medium",
-                isTiny
-                  ? "absolute inset-x-0 bottom-0 bg-sidebar/80 text-2xs"
-                  : isSmall
-                    ? "text-xs"
-                    : "text-sm",
+                "text-2xs",
+                isTiny && "absolute inset-x-0 bottom-0 bg-sidebar/80",
               )}
               dir="auto"
             >
@@ -837,7 +840,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           )}
         </ThreadHoverCardTrigger>
         {captain.workers.length > 0 && !isTiny ? (
-          <span className="absolute end-1 top-1">{crewToggle(captain)}</span>
+          <span className="absolute end-0.5 top-0.5">{crewToggle(captain)}</span>
         ) : null}
       </div>
     );
@@ -846,75 +849,55 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
   const heading = (heading: {
     readonly key: string;
     readonly name: string;
+    readonly count: number;
     readonly closed: ReactNode;
-    readonly color: string | null;
-    readonly icon?: ReactNode;
-    readonly onAdd?: () => void;
-    readonly onMenu?: (event: MouseEvent) => void;
+    readonly icon: ReactNode;
+    readonly onAdd: () => void;
+    readonly onMenu: (event: MouseEvent) => void;
   }) => {
     const isCollapsed = collapsed.includes(heading.key);
     return (
       <div
-        className="group/section flex items-center gap-0.5 pe-0.5"
-        style={heading.color ? hue(heading.color) : undefined}
-        onContextMenu={(event) => heading.onMenu?.(event)}
+        className="group/heading relative mx-0.5 flex items-center"
+        onContextMenu={heading.onMenu}
       >
-        <button
-          type="button"
-          aria-expanded={!isCollapsed}
+        <CollapsibleSectionHeader
+          variant="plain"
+          expanded={!isCollapsed}
+          aria-label={`${heading.name} ${heading.count}`}
           onClick={() => arranged.toggleCollapsed(heading.key)}
-          className={cn(
-            ROW_CLASS,
-            "h-8 flex-1 gap-2 px-2 hover:bg-transparent",
-            heading.color
-              ? "text-[color-mix(in_oklab,var(--captain-hue)_72%,var(--sidebar-foreground))]"
-              : "text-sidebar-muted-foreground hover:text-sidebar-foreground",
-          )}
         >
-          {heading.icon}
-          <span
-            className="min-w-0 truncate font-semibold text-xs uppercase tracking-widest"
-            dir="auto"
-          >
-            {heading.name}
-          </span>
-          <span
-            aria-hidden
-            className={cn(
-              "h-px min-w-2 flex-1",
-              heading.color
-                ? "bg-linear-to-r from-[color-mix(in_srgb,var(--captain-hue)_60%,transparent)] to-sidebar-border"
-                : "bg-sidebar-border",
+          <span className="flex min-w-0 items-center gap-1.5">
+            {heading.icon}
+            <span className="min-w-0 truncate" dir="auto">
+              {heading.name}
+            </span>
+            {isCollapsed ? (
+              heading.closed
+            ) : (
+              <span className="font-normal text-inbox-detail tabular-nums opacity-80">
+                {heading.count}
+              </span>
             )}
-          />
-          {isCollapsed ? (
-            <>
-              {heading.closed}
-              <ChevronDownIcon className="size-3.5 shrink-0 -rotate-90" />
-            </>
-          ) : null}
-        </button>
-        <span className="hidden shrink-0 items-center group-focus-within/section:flex group-hover/section:flex pointer-coarse:flex">
-          {heading.onAdd ? (
-            <button
-              type="button"
-              aria-label={`New thread in ${heading.name}`}
-              onClick={heading.onAdd}
-              className={cn(ICON_BUTTON_CLASS, "size-6")}
-            >
-              <PlusIcon className="size-3.5" />
-            </button>
-          ) : null}
-          {heading.onMenu ? (
-            <button
-              type="button"
-              aria-label={`${heading.name} options`}
-              onClick={heading.onMenu}
-              className={cn(ICON_BUTTON_CLASS, "size-6")}
-            >
-              <EllipsisIcon className="size-4" />
-            </button>
-          ) : null}
+          </span>
+        </CollapsibleSectionHeader>
+        <span className={cn(HEADING_ACTIONS_CLASS, "absolute end-0.5")}>
+          <Button
+            size="icon-xs"
+            variant="ghost-muted"
+            aria-label={`New thread in ${heading.name}`}
+            onClick={heading.onAdd}
+          >
+            <PlusIcon />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost-muted"
+            aria-label={`${heading.name} options`}
+            onClick={heading.onMenu}
+          >
+            <EllipsisIcon />
+          </Button>
         </span>
       </div>
     );
@@ -939,17 +922,19 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         />
         <span className="flex items-center gap-0.5">
           {section.captains.slice(0, 3).map((captain) => (
-            <PixelAvatar key={captain.key} look={captain.look} className="size-4.5" />
+            <PixelAvatar key={captain.key} look={captain.look} className="size-3.5" />
           ))}
           {[...projects]
             .slice(0, Math.max(0, 3 - section.captains.length))
             .map(([key, project]) => (
               <span key={key} className="rounded-sm">
-                <ProjectFavicon project={project} className="size-4 shrink-0" />
+                <ProjectFavicon project={project} className="size-3.5 shrink-0" />
               </span>
             ))}
         </span>
-        {count > 0 ? <span className="text-xs tabular-nums">{count}</span> : null}
+        {count > 0 ? (
+          <span className="font-normal text-inbox-detail tabular-nums">{count}</span>
+        ) : null}
       </span>
     );
   };
@@ -1044,7 +1029,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             <PixelAvatar
               look={{ name: "coffee", color: "gray" }}
               mood={options.motion ? "awake" : undefined}
-              className="size-9 opacity-70"
+              className="size-8.75 opacity-70"
             />
             {props.view === "inbox" ? "Nothing needs you right now." : "No threads are working."}
           </div>
@@ -1058,13 +1043,24 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
   const isDraggingCaptain = dragItem?.kind === "captain";
   const openCrews = tiles.filter(arranged.showsCrew);
   const tilesAreRows = options.captains === "list";
+  // With no captain and no section, the list below is the whole sidebar and needs no name.
+  const hasUpperPart = captains.length > 0 || sections.length > 0;
 
   return (
     <div className="flex flex-col pb-1">
       <div {...{ [DROP.tiles]: tilesAreRows ? "rows" : "grid" }}>
-        <div className="flex h-10 items-center gap-0.5 ps-2 pe-0.5">
-          <span className="flex-1 font-medium text-sidebar-muted-foreground text-sm">Captains</span>
-          {isDraggingCaptain ? (
+        <div className="mx-0.5 flex h-8 items-center gap-0.5 ps-2 pe-0.5">
+          <span className="flex-1 font-medium text-sidebar-muted-foreground text-xs">Captains</span>
+          {draggingThreads || props.chatDragging ? (
+            // Up here it is on screen for every drag, and nothing below it moves.
+            <span
+              {...{ [DROP.newSection]: "" }}
+              className={dropPill(target?.kind === "new-section")}
+            >
+              <PlusIcon className="size-3" />
+              New section
+            </span>
+          ) : isDraggingCaptain ? (
             <span
               {...{ [DROP.top]: "" }}
               className={dropPill(target?.kind === "top" && target.before === null)}
@@ -1074,8 +1070,16 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           ) : (
             <>
               <Menu>
-                <MenuTrigger aria-label="New captain or section" className={ICON_BUTTON_CLASS}>
-                  <PlusIcon className="size-4.5" />
+                <MenuTrigger
+                  render={
+                    <Button
+                      size="icon-xs"
+                      variant="ghost-muted"
+                      aria-label="New captain or section"
+                    />
+                  }
+                >
+                  <PlusIcon />
                 </MenuTrigger>
                 <MenuPopup align="end">
                   <MenuItem onClick={() => open({ kind: "captain", captain: null, section: null })}>
@@ -1084,10 +1088,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                   <MenuItem onClick={() => newSection([])}>New section…</MenuItem>
                 </MenuPopup>
               </Menu>
-              <CustomizePanel
-                triggerClassName={ICON_BUTTON_CLASS}
-                environments={props.environments}
-              />
+              <CustomizePanel environments={props.environments} />
             </>
           )}
         </div>
@@ -1097,16 +1098,17 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             onClick={() => open({ kind: "captain", captain: null, section: null })}
             className={cn(
               ROW_CLASS,
-              "gap-3 border-sidebar-border border-dashed px-3 py-3 text-sidebar-muted-foreground text-xs",
+              "flex items-center gap-3 border border-sidebar-border border-dashed px-2.5 py-2.5 hover:bg-sidebar-row-hover",
+              DETAIL_CLASS,
             )}
           >
             <PixelAvatar
               look={{ name: "hard-hat", color: "violet" }}
               mood={options.motion ? "awake" : undefined}
-              className="size-9"
+              className="size-8.75"
             />
             <span>
-              <span className="block font-medium text-sidebar-foreground text-sm">
+              <span className="block font-medium text-inbox-title text-sidebar-foreground">
                 Create your first captain
               </span>
               An agent that owns one job and runs its own threads
@@ -1125,7 +1127,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         ) : (
           <div
             className={cn(
-              "grid gap-1.5 pb-1",
+              "grid gap-0.5 px-0.5 pb-1",
               isTiny
                 ? "grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))]"
                 : isSmall
@@ -1144,7 +1146,8 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               key={captain.key}
               {...crewZone(captain)}
               style={hue(LOOK_COLORS[captain.look.color])}
-              className={cn("rounded-lg", takesCrew(captain) && TARGET_CLASS)}
+              {...targeted(takesCrew(captain))}
+              className="rounded-md"
             >
               {crewRows(captain)}
             </div>
@@ -1174,14 +1177,15 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             aria-label={section.name}
             {...{ [DROP.section]: key }}
             style={hue(color ?? "var(--primary)")}
+            {...targeted(into !== null && line === null)}
             className={cn(
-              "relative rounded-lg pt-2 transition-colors",
-              into && (line ? "bg-sidebar-row-hover/40" : TARGET_CLASS),
+              "relative rounded-md pt-1",
+              line && "bg-sidebar-row-hover/40",
               dragItem?.kind === "section" && dragItem.key === key && "opacity-40",
             )}
           >
             {target?.kind === "section-place" && target.before === key ? (
-              <span className="absolute inset-x-1.5 top-0.5 h-0.5 rounded-full bg-primary" />
+              <span className="absolute inset-x-1.5 top-0.5 h-0.5 rounded-full bg-sidebar-foreground/60" />
             ) : null}
             <div
               {...{ [DROP.sectionHeading]: key }}
@@ -1195,7 +1199,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               {heading({
                 key,
                 name: section.name,
-                color,
+                count: section.captains.length + threads.length,
                 icon:
                   options.icons && icon ? (
                     <ThreadGroupIcon icon={icon} className="size-3.5 shrink-0" />
@@ -1233,7 +1237,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                   <button
                     type="button"
                     onClick={() => newThreadIn(section)}
-                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-sidebar-border border-dashed py-2.5 text-sidebar-muted-foreground text-xs outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-sidebar-foreground/5 text-sidebar-muted-foreground text-xs outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   >
                     <PlusIcon className="size-3.5" />
                     Start a thread, or drag one here
@@ -1245,47 +1249,38 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         );
       })}
       {target?.kind === "section-place" && target.before === null ? (
-        <span className="mx-1.5 mt-1 h-0.5 rounded-full bg-primary" />
+        <span className="mx-1.5 mt-1 h-0.5 rounded-full bg-sidebar-foreground/60" />
       ) : null}
 
-      <div
-        {...{ [DROP.chats]: "" }}
-        style={hue("var(--primary)")}
-        className={cn("mt-2 rounded-lg", target?.kind === "chats" && TARGET_CLASS)}
-      >
-        <div className="flex h-10 items-center ps-2 pe-0.5">
-          <button
-            type="button"
-            aria-expanded={props.chatsOpen}
+      {hasUpperPart ? (
+        <div
+          {...{ [DROP.chats]: "" }}
+          {...targeted(target?.kind === "chats")}
+          style={hue("var(--sidebar-foreground)")}
+          className="group/heading relative mt-2 flex items-center border-sidebar-border border-t px-0.5 pt-1"
+        >
+          <CollapsibleSectionHeader
+            variant="plain"
+            expanded={props.chatsOpen}
             onClick={props.onToggleChats}
-            className="flex flex-1 cursor-pointer items-center gap-1.5 rounded-md font-medium text-sidebar-muted-foreground text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             Chats
-            <ChevronDownIcon
-              className={cn("size-3 transition-transform", !props.chatsOpen && "-rotate-90")}
-            />
-          </button>
-          {draggingThreads || props.chatDragging ? (
-            <span
-              {...{ [DROP.newSection]: "" }}
-              className={dropPill(target?.kind === "new-section")}
-            >
-              <PlusIcon className="size-3.5" />
-              New section
-            </span>
-          ) : (
+          </CollapsibleSectionHeader>
+          <span className={cn(HEADING_ACTIONS_CLASS, "absolute end-1")}>
             <Menu>
-              <MenuTrigger aria-label="Chat options" className={ICON_BUTTON_CLASS}>
-                <EllipsisIcon className="size-4" />
+              <MenuTrigger
+                render={<Button size="icon-xs" variant="ghost-muted" aria-label="Chat options" />}
+              >
+                <EllipsisIcon />
               </MenuTrigger>
               <MenuPopup align="end">
                 <MenuItem onClick={props.onNewChat}>New thread</MenuItem>
                 <MenuItem onClick={() => newSection([])}>New section…</MenuItem>
               </MenuPopup>
             </Menu>
-          )}
+          </span>
         </div>
-      </div>
+      ) : null}
       {dialogs}
     </div>
   );
