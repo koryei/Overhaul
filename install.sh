@@ -13,7 +13,7 @@ set -euo pipefail
 
 name="Overhaul"
 repo="${OVERHAUL_REPO:-https://github.com/koryei/Overhaul.git}"
-branch="base"
+branch="main"
 home="${OVERHAUL_DIR:-$HOME/.local/share/overhaul}"
 
 stamp="$home/.made-by-overhaul"

@@ -3,7 +3,9 @@
   <img src="logo/wordmark-light.svg" alt="Overhaul" height="56">
 </picture>
 
-A calmer interface for the [T3 Code](https://t3.codes) desktop app, with permanent agents in the sidebar.
+**Agents that stay.** A calmer interface for the [T3 Code](https://t3.codes) desktop app, with permanent agents in the sidebar.
+
+[**See it on the website**](https://koryei.github.io/Overhaul/) · [Install](#install) · [Where it works](#where-it-works)
 
 It brings two projects together: the interface of [refurnish](https://github.com/maria-rcks/refurnish) and the agents of [Captains](https://github.com/SoulSniper-V2/captains). Your threads, agents and settings stay as they are.
 
@@ -11,8 +13,8 @@ It brings two projects together: the interface of [refurnish](https://github.com
 > **Overhaul is unofficial.** It is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/overhaul-dark.webp">
-  <img src="docs/overhaul-light.webp" alt="Overhaul. Five pixel captains sit at the top of the sidebar, with sections of threads below them. The open chat is with the chief of staff, who sums up what the others did.">
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/overview.webp">
+  <img src="site/img/light.webp" alt="Overhaul. Five pixel captains sit at the top of the sidebar, with sections of threads below them. The open chat is with the chief of staff, who sums up what the others did.">
 </picture>
 
 ## What you get
@@ -26,9 +28,11 @@ It brings two projects together: the interface of [refurnish](https://github.com
 - **Routines and a calendar.** Wake a captain on a schedule, and see the week ahead.
 - **Your size.** Big faces, small faces, tiny faces or a list. Everything is under the sliders button.
 
-Point at a captain to see what it last said and what its threads are doing:
-
-<img src="docs/captains.webp" alt="A card beside a captain called Bug fixer. It shows the last message and two threads, one of them running." width="640">
+| Point at one for its news                                                                                                                         | Give it a face                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="site/img/captain.webp" alt="A card beside a captain called Bug fixer. It shows the last message and two threads, one of them running."> | <img src="site/img/edit.webp" alt="A window for editing a captain, with 18 pixel faces, 18 colors, a name, a subtitle and a place in the sidebar."> |
+| **See the week ahead**                                                                                                                            | **Set it up your way**                                                                                                                              |
+| <img src="site/img/calendar.webp" alt="The sidebar as a calendar, with every scheduled run of the week and the captain that does it.">            | <img src="site/img/customize.webp" alt="The Customize panel: row size, captain size, sorting and what the sidebar shows.">                          |
 
 **A calmer app, from refurnish**
 
@@ -55,7 +59,7 @@ You need the Nightly version of [T3 Code](https://t3.codes/download) and [git](h
 1. Download the installer and read it.
 
    ```sh
-   curl -fsSL -o overhaul-install.sh https://raw.githubusercontent.com/koryei/Overhaul/base/install.sh
+   curl -fsSL -o overhaul-install.sh https://raw.githubusercontent.com/koryei/Overhaul/main/install.sh
    less overhaul-install.sh
    ```
 
