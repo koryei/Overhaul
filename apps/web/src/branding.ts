@@ -34,6 +34,9 @@ export const APP_VERSION = resolveAppVersion(
   globalThis.navigator?.userAgent ?? "",
   import.meta.env.APP_VERSION || "0.0.0",
 );
+/** This interface's own name. The names above are the app's, which loads it. */
+export const FRONTEND_NAME = "Overhaul";
+export const FRONTEND_URL = "https://github.com/koryei/Overhaul";
 export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
 // Redirects to the App Store or Google Play to match the phone that opens it.
 export const MOBILE_APP_URL = "https://t3.codes/mobile";

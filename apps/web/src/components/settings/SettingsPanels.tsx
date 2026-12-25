@@ -43,7 +43,13 @@ import { createModelSelection, pickModelSelection } from "@t3tools/shared/model"
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
-import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
+import {
+  APP_VERSION,
+  FRONTEND_NAME,
+  FRONTEND_URL,
+  HOSTED_APP_CHANNEL,
+  HOSTED_APP_CHANNEL_LABEL,
+} from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
@@ -2651,6 +2657,19 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
+        <SettingsRow
+          title={gt`Interface`}
+          description={gt`${{ name: FRONTEND_NAME }} is unofficial. It is not made or endorsed by T3 Tools, Inc.`}
+          control={
+            <Button
+              render={<a href={FRONTEND_URL} target="_blank" rel="noreferrer noopener" />}
+              size="sm"
+              variant="outline"
+            >
+              {FRONTEND_NAME}
+            </Button>
+          }
+        />
         <MobileAppSettingsRow />
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
