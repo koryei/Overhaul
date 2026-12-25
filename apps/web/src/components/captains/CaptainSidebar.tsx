@@ -208,7 +208,7 @@ export interface CaptainSidebarProps {
   readonly jumpLabels: ReadonlyMap<string, string> | null;
   readonly projectOf: (thread: Thread) => EnvironmentProject | null;
   /** Draws T3 Code's own row for a thread. */
-  readonly renderThread: (thread: Thread, style: RowStyle) => ReactNode;
+  readonly renderThread: (thread: Thread, style: RowStyle, parentRow?: string) => ReactNode;
   readonly onOpen: (ref: ScopedThreadRef) => void;
   /** The projects that a new thread beside these can start in. */
   readonly destinationsOf: (
@@ -247,6 +247,8 @@ const dropPill = (isTarget: boolean) =>
 /** Scales a badge to the smallest faces. */
 const TINY_BADGE_CLASS = "origin-bottom-right scale-75 rtl:origin-bottom-left";
 
+/** The row id of a section's heading, for the arrow keys. */
+const sectionRow = (key: string) => `section:${key}`;
 const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
 const lucideOf = (icon: ThreadGroup["icon"]): CaptainLook | undefined =>
   icon?.kind === "lucide" ? { name: icon.name, color: icon.color } : undefined;
@@ -298,8 +300,13 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
     items: ReadonlyArray<ContextMenuItem<T>>,
   ): Promise<T | null> => {
     event.preventDefault();
-    const position = { x: event.clientX, y: event.clientY };
     const source = contextMenuSourceOf(event);
+    // A button pressed with the keyboard has no pointer, so its menu opens below it.
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const position =
+      event.type === "click" && source === "keyboard"
+        ? { x: bounds.left, y: bounds.bottom }
+        : { x: event.clientX, y: event.clientY };
     return (await readLocalApi()?.contextMenu.show(items, position, source)) ?? null;
   };
 
@@ -614,7 +621,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       className="my-0.5 ms-2.5 flex flex-col gap-px border-s ps-1"
       style={hue(LOOK_COLORS[captain.look.color])}
     >
-      {captain.workers.map((worker) => props.renderThread(worker, options.rows))}
+      {captain.workers.map((worker) => props.renderThread(worker, options.rows, captain.key))}
     </ul>
   );
 
@@ -702,6 +709,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
             render={
               <button
                 type="button"
+                data-sidebar-row={captain.key}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => props.onOpen(refOf(thread))}
                 className={cn(
@@ -796,6 +804,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           render={
             <button
               type="button"
+              data-sidebar-row={captain.key}
               aria-current={isActive ? "page" : undefined}
               {...(isTiny ? { "aria-label": thread.title } : {})}
               onClick={() => props.onOpen(refOf(thread))}
@@ -864,6 +873,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         <CollapsibleSectionHeader
           variant="plain"
           expanded={!isCollapsed}
+          data-sidebar-row={sectionRow(heading.key)}
           aria-label={`${heading.name} ${heading.count}`}
           onClick={() => arranged.toggleCollapsed(heading.key)}
         >
@@ -1214,7 +1224,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               <ul className="flex flex-col gap-px">
                 {threads
                   .filter((thread) => threadKeyOf(thread) === routeThreadKey)
-                  .map((thread) => props.renderThread(thread, styleOf(key)))}
+                  .map((thread) => props.renderThread(thread, styleOf(key), sectionRow(key)))}
               </ul>
             ) : (
               <>
@@ -1228,7 +1238,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                   {threads.map((thread) => (
                     <Fragment key={threadKeyOf(thread)}>
                       {line?.before === threadKeyOf(thread) ? <DropLine /> : null}
-                      {props.renderThread(thread, styleOf(key))}
+                      {props.renderThread(thread, styleOf(key), sectionRow(key))}
                     </Fragment>
                   ))}
                   {line?.before === null ? <DropLine /> : null}
@@ -1262,6 +1272,7 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           <CollapsibleSectionHeader
             variant="plain"
             expanded={props.chatsOpen}
+            data-sidebar-row="shelf:chats"
             onClick={props.onToggleChats}
           >
             Chats
@@ -1290,6 +1301,6 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
 export const NoLooseChats = () => (
   <p className="flex items-center justify-center gap-2 py-3 text-sidebar-muted-foreground text-xs">
     <MessagesSquareIcon className="size-3.5" />
-    Every thread is in a section
+    No other threads
   </p>
 );
