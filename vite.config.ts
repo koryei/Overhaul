@@ -860,6 +860,24 @@ export default defineConfig({
         rules: { "t3code/no-untranslated-copy": "error" },
       },
       {
+        // Captains arrives from its own project: English only, and styled by hand.
+        files: ["apps/web/src/components/captains/**"],
+        rules: {
+          "no-new": "off",
+          "shadcn/no-arbitrary-values": "off",
+          "shadcn/no-raw-colors": "off",
+          "shadcn/no-restyle": "off",
+          "shadcn/no-unknown-classes": "off",
+          "shadcn/require-static-classes": "off",
+          "effecttsgo/prefer-typed-schema-decoder": "off",
+          "t3code/no-inline-schema-compile": "off",
+          "t3code/no-low-value-comments": "off",
+          "t3code/no-native-title-tooltip": "off",
+          "t3code/no-outset-state-indicators": "off",
+          "t3code/no-untranslated-copy": "off",
+        },
+      },
+      {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
         files: ["apps/web/src/**/*.{ts,tsx}"],
         rules: {
