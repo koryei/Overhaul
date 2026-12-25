@@ -4,6 +4,7 @@ import { getLocale } from "gt-react";
 import type { ReactNode } from "react";
 
 import { ActivityIcon, CalendarClockIcon, LaptopIcon, MessageCircleIcon } from "~/classicIcons";
+import { cn } from "~/lib/utils";
 import { useThreadVisibleTurnItems } from "../../state/entities";
 import { InboxRowMark } from "../sidebar/SidebarThreadRow";
 import {
@@ -24,15 +25,24 @@ const PRESENCE_LABEL: Record<CaptainPresence, string | null> = {
   idle: null,
 };
 
-/** The marks thread rows use, on a disc that sets them off from a face. */
-export function PresenceBadge({ presence }: { presence: CaptainPresence }) {
+/** The marks thread rows use. On a face, a disc sets the mark off from the pixels behind it. */
+export function PresenceBadge({
+  presence,
+  onFace = false,
+}: {
+  readonly presence: CaptainPresence;
+  readonly onFace?: boolean;
+}) {
   const label = PRESENCE_LABEL[presence];
   if (label === null) return null;
   return (
     <span
       role="img"
       aria-label={label}
-      className="flex size-3.5 items-center justify-center rounded-full bg-sidebar"
+      className={cn(
+        "flex size-3.5 shrink-0 items-center justify-center rounded-full",
+        onFace && "bg-sidebar",
+      )}
     >
       {presence === "working" ? (
         <InboxRowMark kind="quiet" activity="working" label={undefined} />
