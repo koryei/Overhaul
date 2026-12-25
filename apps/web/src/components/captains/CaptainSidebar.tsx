@@ -32,7 +32,7 @@ import { readLocalApi } from "../../localApi";
 import { groupIconColor } from "../../projectIconColors";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon, ThreadGroupIcon } from "../ProjectFavicon";
-import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
+import { resolveThreadLastVisitedAt, type ThreadGroupDestination } from "../Sidebar.logic";
 import { RelativeTimeLabel } from "../sidebar/SidebarThreadRow";
 import { ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -55,7 +55,6 @@ import {
   threadKeyOf,
   threadPresence,
   urgentPresence,
-  WORKING_KEY,
 } from "./captains.logic";
 import { CustomizePanel, ROW_STYLES, SORTS, VIEWS } from "./CustomizePanel";
 import { PixelAvatar } from "./PixelAvatar";
@@ -196,19 +195,24 @@ export interface CaptainSidebarProps {
     readonly label: string;
   }>;
   readonly connectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
-  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly primaryEnvironmentId: EnvironmentId | null;
-  readonly onChangeEnvironmentFilter: (next: ReadonlySet<EnvironmentId>) => void;
   /** Labels such as ⌘3, shown while the user holds the modifier. */
   readonly jumpLabels: ReadonlyMap<string, string> | null;
   readonly projectOf: (thread: Thread) => EnvironmentProject | null;
   /** Draws T3 Code's own row for a thread. */
   readonly renderThread: (thread: Thread, style: RowStyle) => ReactNode;
   readonly onOpen: (ref: ScopedThreadRef) => void;
+  /** The projects that a new thread beside these can start in. */
+  readonly destinationsOf: (
+    threads: ReadonlyArray<Thread>,
+  ) => ReadonlyArray<ThreadGroupDestination>;
   /** Without a project, the new thread goes where the current one is. */
   readonly onNewThread: (project: ScopedProjectRef | null, group?: ThreadGroup) => void;
   readonly onNewChat: () => void;
-  readonly onSettle: (ref: ScopedThreadRef) => void;
+  readonly onSettle: (threads: ReadonlyArray<Thread>) => void;
+  /** Snooze choices for these threads, or none when one of them cannot be snoozed now. */
+  readonly snoozeItems: (threads: ReadonlyArray<Thread>) => ReadonlyArray<ContextMenuItem>;
+  readonly onSnooze: (threads: ReadonlyArray<Thread>, id: string) => void;
   readonly onArchive: (ref: ScopedThreadRef) => void;
   readonly onMoved: () => void;
   /** A drag that began in the chat list. */
@@ -347,11 +351,11 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
   };
 
   const sectionKeys = sections.map((section) => section.key);
-  const newThreadIn = (section: Section) => {
+  const newThreadIn = (section: Section, project?: ScopedProjectRef) => {
     const recent = section.threads[0];
     const icon = iconOf(section);
     props.onNewThread(
-      recent ? scopeProjectRef(recent.environmentId, recent.projectId) : null,
+      project ?? (recent ? scopeProjectRef(recent.environmentId, recent.projectId) : null),
       section.group ?? {
         id: randomUUID(),
         name: section.name,
@@ -364,8 +368,22 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
     const { key, threads } = section;
     const prefs = prefsOf(key);
     const done = threads.filter((thread) => presenceOf(thread) === "idle");
+    const destinations = props.destinationsOf(threads);
+    const snoozeItems = threads.length > 0 ? props.snoozeItems(threads) : [];
     const picked = await showMenu<string>(event, [
-      { id: "thread", label: "New thread here" },
+      {
+        id: "thread",
+        label: "New thread here",
+        ...(destinations.length > 1
+          ? {
+              children: destinations.map(({ projectLabel, environmentLabel }, position) => ({
+                id: `thread:${position}`,
+                label: projectLabel,
+                ...(environmentLabel ? { detail: environmentLabel } : {}),
+              })),
+            }
+          : {}),
+      },
       { id: "captain", label: "New captain here…" },
       { id: "edit", label: "Edit name, icon and color…", separatorBefore: true },
       {
@@ -402,11 +420,26 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       ...(done.length > 0
         ? [{ id: "settle", label: `Settle ${done.length} quiet`, separatorBefore: true }]
         : []),
+      ...(threads.length > done.length
+        ? [
+            {
+              id: "settle-all",
+              label: `Settle all ${threads.length}`,
+              separatorBefore: done.length === 0,
+            },
+          ]
+        : []),
+      ...(snoozeItems.length > 0
+        ? [{ id: "snooze", label: "Snooze section", children: snoozeItems }]
+        : []),
       { id: "remove", label: "Remove section", destructive: true, separatorBefore: true },
     ]);
     if (picked === null) return;
     if (picked === "captain") open({ kind: "captain", captain: null, section: section.name });
     else if (picked === "thread") newThreadIn(section);
+    else if (picked.startsWith("thread:"))
+      newThreadIn(section, destinations[Number(picked.slice("thread:".length))]?.projectRef);
+    else if (picked.startsWith("snooze:")) props.onSnooze(threads, picked);
     else if (picked === "edit") open({ kind: "section", edit: section, move: [], captain: null });
     else if (picked.startsWith("rows:"))
       arranged.changePrefs(key, {
@@ -422,7 +455,8 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
       arranged.setOrder(placeBefore(sectionKeys, [key], sectionKeys[index - 1]!));
     else if (picked === "down")
       arranged.setOrder(placeBefore(sectionKeys, [key], sectionKeys[index + 2] ?? null));
-    else if (picked === "settle") for (const thread of done) props.onSettle(refOf(thread));
+    else if (picked === "settle") props.onSettle(done);
+    else if (picked === "settle-all") props.onSettle(threads);
     else if (picked === "remove" && (await actions.dissolveSection(section)))
       arranged.setMade((names) => names.filter((name) => sectionKeyOf(name) !== key));
   };
@@ -1053,8 +1087,6 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
               <CustomizePanel
                 triggerClassName={ICON_BUTTON_CLASS}
                 environments={props.environments}
-                excludedEnvironmentIds={props.excludedEnvironmentIds}
-                onChangeEnvironmentFilter={props.onChangeEnvironmentFilter}
               />
             </>
           )}
@@ -1127,22 +1159,6 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
         {lineBefore("top", null) && rows.length > 0 ? <DropLine /> : null}
       </div>
 
-      {arranged.working.length > 0 ? (
-        <div className="pt-2">
-          {heading({
-            key: WORKING_KEY,
-            name: "Working",
-            color: options.icons ? LOOK_COLORS.emerald : null,
-            closed: <span className="text-xs tabular-nums">{arranged.working.length}</span>,
-          })}
-          {collapsed.includes(WORKING_KEY) ? null : (
-            <ul className="flex flex-col gap-px">
-              {arranged.working.map((thread) => props.renderThread(thread, options.rows))}
-            </ul>
-          )}
-        </div>
-      ) : null}
-
       {sections.map((section, index) => {
         const { key, threads } = section;
         const color = colorOf(section);
@@ -1189,7 +1205,14 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
                 closed: closedSummary(section),
               })}
             </div>
-            {collapsed.includes(key) ? null : (
+            {collapsed.includes(key) ? (
+              // The open thread keeps its row, so the user can see where they are.
+              <ul className="flex flex-col gap-px">
+                {threads
+                  .filter((thread) => threadKeyOf(thread) === routeThreadKey)
+                  .map((thread) => props.renderThread(thread, styleOf(key)))}
+              </ul>
+            ) : (
               <>
                 {section.captains.map((captain) => (
                   <Fragment key={captain.key}>

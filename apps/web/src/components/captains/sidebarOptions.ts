@@ -23,6 +23,9 @@ const Options = Schema.Struct({
   captains: CaptainSize.pipe(Schema.withDecodingDefault(Effect.succeed("large" as const))),
   motion: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   hiddenViews: Names.pipe(Schema.withDecodingDefault(Effect.succeed(NO_NAMES))),
+  /** A running thread leaves its section for Working. Off, a section stays whole. */
+  gathersWorking: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  hiddenEnvironments: Names.pipe(Schema.withDecodingDefault(Effect.succeed(NO_NAMES))),
 });
 export type SidebarOptions = typeof Options.Type;
 export const DEFAULT_OPTIONS: SidebarOptions = {
@@ -33,6 +36,8 @@ export const DEFAULT_OPTIONS: SidebarOptions = {
   captains: "large",
   motion: true,
   hiddenViews: NO_NAMES,
+  gathersWorking: false,
+  hiddenEnvironments: NO_NAMES,
 };
 
 const SectionPrefs = Schema.Struct({
@@ -51,6 +56,12 @@ const NO_SECTION_PREFS: SectionPrefs = {};
 
 export const toggled = (names: ReadonlyArray<string>, name: string) =>
   names.includes(name) ? names.filter((entry) => entry !== name) : [...names, name];
+
+// Outside the hook: React Compiler cannot compile a rest pattern with a computed key.
+function movedPrefs(prefs: Readonly<Record<string, SectionPrefs>>, from: string, to: string) {
+  const { [from]: moved, ...rest } = prefs;
+  return moved ? { ...rest, [to]: moved } : rest;
+}
 
 /** Looks and order are this device's own; what is in a section syncs with its threads. */
 export function useSidebarOptions() {
@@ -106,6 +117,7 @@ export function useSidebarArrangement(partition: SidebarPartition, routeThreadKe
     captainOrder,
     sectionSort: (key) => prefs[key] ?? NO_SECTION_PREFS,
     isCollapsed: (key) => collapsed.includes(key),
+    routeThreadKey,
     showsCrew,
   });
   return {
@@ -121,7 +133,7 @@ export function useSidebarArrangement(partition: SidebarPartition, routeThreadKe
       const swap = (keys: ReadonlyArray<string>) => keys.map((key) => (key === from ? to : key));
       setOrder(swap);
       setCollapsed(swap);
-      setPrefs(({ [from]: moved, ...rest }) => (moved ? { ...rest, [to]: moved } : rest));
+      setPrefs((current) => movedPrefs(current, from, to));
     },
     toggleCollapsed: (key: string) => setCollapsed((keys) => toggled(keys, key)),
     toggleCrew: (key: string) => setExpanded((keys) => toggled(keys, key)),
