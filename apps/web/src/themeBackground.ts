@@ -2,6 +2,7 @@ import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 
+import { bundledThemeImage } from "./bundledThemes";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { assetEnvironment } from "./state/assets";
 import { localEnvironmentIdAtom } from "./state/primaryEnvironment";
@@ -60,21 +61,27 @@ export function applyThemeBackground(themeId: string | undefined): void {
   appliedThemeId = themeId;
   const environmentId = appAtomRegistry.get(localEnvironmentIdAtom);
   // A saved theme wins its id over a published one, so the published image is not its.
-  const revision =
-    themeId === undefined || getCustomThemes().some((theme) => theme.id === themeId)
+  const isSaved = getCustomThemes().some((theme) => theme.id === themeId);
+  const published = isSaved
+    ? undefined
+    : appAtomRegistry.get(themeServerEnvironmentThemesAtom)?.find((theme) => theme.id === themeId);
+  const revision = published?.background;
+  const bundledImage =
+    themeId === undefined || isSaved || published !== undefined
       ? undefined
-      : appAtomRegistry.get(themeServerEnvironmentThemesAtom)?.find((theme) => theme.id === themeId)
-          ?.background;
+      : bundledThemeImage(themeId);
   const key =
-    environmentId === null || themeId === undefined || revision === undefined
+    bundledImage ??
+    (environmentId === null || themeId === undefined || revision === undefined
       ? null
-      : JSON.stringify([environmentId, themeId, revision]);
+      : JSON.stringify([environmentId, themeId, revision]));
   if (key === shownKey) return;
   shownKey = key;
   loading?.abort();
   loading = null;
   // The previous image must not show under the next theme while it loads.
-  show(null);
+  show(bundledImage ?? null);
+  if (bundledImage !== undefined) return;
   if (environmentId === null || themeId === undefined || key === null) return;
   const controller = new AbortController();
   loading = controller;
