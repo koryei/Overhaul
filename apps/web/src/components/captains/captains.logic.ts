@@ -222,6 +222,24 @@ export function partitionSidebar(
   return { captains, sections, working, held, heldKeys: new Set(held.map(threadKeyOf)) };
 }
 
+/**
+ * The threads of the list below, and those drawn above it. Threads that Working borrows go down
+ * without their group, which would keep them under a heading of their own there.
+ */
+export function splitHeldThreads(threads: ReadonlyArray<Thread>, partition: SidebarPartition) {
+  const { held, heldKeys, working } = partition;
+  if (held.length === 0) return { chatThreads: threads, heldThreads: held };
+  const borrowed = new Set(working.map(threadKeyOf));
+  return {
+    chatThreads: threads.flatMap((thread) => {
+      const key = threadKeyOf(thread);
+      if (borrowed.has(key)) return [{ ...thread, group: null }];
+      return heldKeys.has(key) ? [] : [thread];
+    }),
+    heldThreads: held.filter((thread) => !borrowed.has(threadKeyOf(thread))),
+  };
+}
+
 /** The user's order first, empty sections included, then sections that agents just made. */
 export function orderSections(
   sections: ReadonlyArray<Section>,
@@ -243,7 +261,13 @@ export type SectionSort = "recent" | "name" | "created" | "manual";
 export const activityOf = (thread: Thread) =>
   thread.latestRun?.completedAt ?? thread.latestUserMessageAt ?? thread.createdAt;
 
-/** Pinned threads lead, except in the user's own order. New threads lead that one. */
+const asksUser = (thread: Thread) =>
+  threadPresence(thread, thread.lastVisitedAt ?? undefined) === "attention";
+
+/**
+ * Threads that wait for the user lead, then pinned ones. The user's own order keeps its places, with
+ * new threads on top.
+ */
 export function sortThreads(
   threads: ReadonlyArray<Thread>,
   sort: SectionSort,
@@ -257,6 +281,7 @@ export function sortThreads(
   }
   return threads.toSorted(
     (a, b) =>
+      Number(asksUser(b)) - Number(asksUser(a)) ||
       Number(b.pinnedAt != null) - Number(a.pinnedAt != null) ||
       (sort === "name"
         ? a.title.localeCompare(b.title)
@@ -280,17 +305,14 @@ export function placeBefore(
 export interface SidebarArrangement {
   readonly tiles: ReadonlyArray<Captain>;
   readonly rows: ReadonlyArray<Captain>;
-  readonly working: ReadonlyArray<Thread>;
   readonly sections: ReadonlyArray<Section>;
   /** The rows on screen, top to bottom: what the thread shortcuts step through. */
   readonly visibleKeys: ReadonlyArray<string>;
 }
 
-export const WORKING_KEY = "working:";
-
 /** Puts the partition in the user's order. */
 export function arrangeSidebar(
-  partition: Pick<SidebarPartition, "captains" | "sections" | "working">,
+  partition: Pick<SidebarPartition, "captains" | "sections">,
   prefs: {
     readonly sort: SectionSort;
     readonly sectionOrder: ReadonlyArray<string>;
@@ -301,6 +323,8 @@ export function arrangeSidebar(
       readonly order?: ReadonlyArray<string> | undefined;
     };
     readonly isCollapsed: (key: string) => boolean;
+    /** The open thread, which keeps its row in a closed section. */
+    readonly routeThreadKey?: string | null;
     readonly showsCrew: (captain: Captain) => boolean;
   },
 ): SidebarArrangement {
@@ -312,7 +336,6 @@ export function arrangeSidebar(
   const top = inOrder(partition.captains.filter((captain) => captain.section === null));
   const tiles = top.filter((captain) => captain.tile);
   const rows = top.filter((captain) => !captain.tile);
-  const working = sortThreads(partition.working, prefs.sort === "manual" ? "recent" : prefs.sort);
   const sections = orderSections(partition.sections, prefs.sectionOrder, prefs.emptySections).map(
     (section) => {
       const { sort, order } = prefs.sectionSort(section.key);
@@ -329,16 +352,14 @@ export function arrangeSidebar(
   return {
     tiles,
     rows,
-    working,
     sections,
     visibleKeys: [
       ...tiles.map((captain) => captain.key),
       ...tiles.flatMap(crewKeys),
       ...rows.flatMap(rowKeys),
-      ...(prefs.isCollapsed(WORKING_KEY) ? [] : working.map(threadKeyOf)),
       ...sections.flatMap((section) =>
         prefs.isCollapsed(section.key)
-          ? []
+          ? section.threads.map(threadKeyOf).filter((key) => key === prefs.routeThreadKey)
           : [...section.captains.flatMap(rowKeys), ...section.threads.map(threadKeyOf)],
       ),
     ],

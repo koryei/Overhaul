@@ -15,8 +15,8 @@ import {
   previewText,
   projectNote,
   sortThreads,
+  splitHeldThreads,
   threadKeyOf,
-  WORKING_KEY,
 } from "./captains.logic";
 import { DEFAULT_ROUTINE, plannedRuns, routineSchedule } from "./routines";
 import { SPRITES } from "./sprites";
@@ -222,6 +222,20 @@ describe("sections", () => {
     expect(ids(result.captains[0]!.workers)).toEqual(["crew"]);
   });
 
+  it("lends a working thread to the list below without its section, and keeps the rest above", () => {
+    const threads = [
+      thread("loose"),
+      thread("busy", { ...growth, ...working }),
+      thread("quiet", growth),
+    ];
+    const split = splitHeldThreads(threads, partition(threads, { showsInWorking: () => true }));
+    expect(split.chatThreads.map(({ id, group }) => [id, group ?? null])).toEqual([
+      ["loose", null],
+      ["busy", null],
+    ]);
+    expect(ids(split.heldThreads)).toEqual(["quiet"]);
+  });
+
   it("follows the project filter", () => {
     const { held } = partition([thread("a", growth), thread("b", growth)], {
       inScope: (entry) => entry.id === "b",
@@ -264,7 +278,6 @@ describe("arrangement", () => {
         captain("cap", null, { pinnedAt: NOW }),
         thread("crew", crew),
         captain("row"),
-        thread("busy", working),
         thread("a", growth),
         captain("lead", "Growth"),
       ],
@@ -274,18 +287,23 @@ describe("arrangement", () => {
   it("lists the visible rows top to bottom", () => {
     const { tiles, rows, visibleKeys } = arrangeSidebar(everything(), prefs);
     expect([tiles.length, rows.length]).toEqual([1, 1]);
-    expect(visibleKeys).toEqual(
-      ["cap", "crew", "row", "busy", "lead", "a"].map((id) => `mac:${id}`),
-    );
+    expect(visibleKeys).toEqual(["cap", "crew", "row", "lead", "a"].map((id) => `mac:${id}`));
   });
 
   it("leaves out what is collapsed", () => {
     const { visibleKeys } = arrangeSidebar(everything(), {
       ...prefs,
-      isCollapsed: (key) => key === WORKING_KEY || key === "growth",
+      isCollapsed: (key) => key === "growth",
       showsCrew: () => false,
     });
     expect(visibleKeys).toEqual(["mac:cap", "mac:row"]);
+    const open = arrangeSidebar(everything(), {
+      ...prefs,
+      isCollapsed: () => true,
+      showsCrew: () => false,
+      routeThreadKey: "mac:a",
+    });
+    expect(open.visibleKeys).toEqual(["mac:cap", "mac:row", "mac:a"]);
   });
 
   it("puts captains in the user's order, new ones last", () => {

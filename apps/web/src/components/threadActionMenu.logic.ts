@@ -319,6 +319,17 @@ export function joinMenuGroups<T extends string>(
     );
 }
 
+/** Adds a group above the menu's last one, which holds what removes the thread. */
+export function insertBeforeLastGroup(
+  items: ReadonlyArray<ContextMenuItem<string>>,
+  added: ReadonlyArray<ContextMenuItem<string>>,
+): ReadonlyArray<ContextMenuItem<string>> {
+  const last = items.findLastIndex((item) => item.separatorBefore === true);
+  return last < 0
+    ? [...items, ...added]
+    : [...items.slice(0, last), ...added, ...items.slice(last)];
+}
+
 /** A submenu, or its only entry shown directly so a single choice needs no extra step. */
 function submenuOrSingle(
   item: ContextMenuItem<ThreadActionMenuId>,

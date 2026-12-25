@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { useClientSettings, useUpdatePrimarySettings } from "../../hooks/useSettings";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Switch } from "../ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
@@ -79,12 +78,8 @@ export function CustomizePanel(props: {
     readonly environmentId: EnvironmentId;
     readonly label: string;
   }>;
-  readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly onChangeEnvironmentFilter: (next: ReadonlySet<EnvironmentId>) => void;
 }) {
   const { options, changeOptions } = useSidebarOptions();
-  const workingSection = useClientSettings((settings) => settings.sidebarWorkingShelfEnabled);
-  const updateSettings = useUpdatePrimarySettings();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const divider = <div className="h-px bg-border" />;
@@ -130,8 +125,8 @@ export function CustomizePanel(props: {
           <div className="grid gap-2.5">
             <Toggle
               label="Move working threads to Working"
-              checked={workingSection}
-              onChange={(checked) => updateSettings({ sidebarWorkingShelfEnabled: checked })}
+              checked={options.gathersWorking}
+              onChange={(gathersWorking) => changeOptions({ gathersWorking })}
             />
             <Toggle
               label="Keep captains' threads open"
@@ -168,13 +163,12 @@ export function CustomizePanel(props: {
                   <Toggle
                     key={environmentId}
                     label={label}
-                    checked={!props.excludedEnvironmentIds.has(environmentId)}
-                    onChange={(checked) => {
-                      const next = new Set(props.excludedEnvironmentIds);
-                      if (checked) next.delete(environmentId);
-                      else next.add(environmentId);
-                      props.onChangeEnvironmentFilter(next);
-                    }}
+                    checked={!options.hiddenEnvironments.includes(environmentId)}
+                    onChange={() =>
+                      changeOptions({
+                        hiddenEnvironments: toggled(options.hiddenEnvironments, environmentId),
+                      })
+                    }
                   />
                 ))}
               </div>
