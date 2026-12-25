@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overhaul: agents that stay</title>
+    <meta
+      name="description"
+      content="An unofficial interface for T3 Code, with permanent agents in the sidebar. Free and open source."
+    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href="https://koryei.github.io/Overhaul/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://koryei.github.io/Overhaul/" />
+    <meta property="og:title" content="Overhaul: agents that stay" />
+    <meta
+      property="og:description"
+      content="An unofficial interface for T3 Code, with permanent agents in the sidebar."
+    />
+    <meta property="og:image" content="https://koryei.github.io/Overhaul/img/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.ico" sizes="48x48" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./" aria-label="Overhaul"
+        ><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 368 72">
+          <path
+            fill="#ECEAE6"
+            transform="translate(0 4)"
+            d="M29 6v11a11 11 0 0 0 0 22v11a22 22 0 0 1 0-44zM35 14v11a11 11 0 0 1 0 22v11a22 22 0 0 0 0-44z"
+          />
+          <g transform="translate(78 0)" fill="none" stroke="#ECEAE6" stroke-width="9">
+            <circle cx="20" cy="44" r="15.5" />
+            <path stroke-linejoin="bevel" d="M41.5 26.5L56 60.5L70.5 26.5" />
+            <path
+              d="M77 43.5h30.8A15.5 15.5 0 1 0 103 55.3M121.5 61.5V26.5M121.5 44a14 14 0 0 1 16-13.5M148.5 61.5V10M148.5 44.5a13.250 13.250 0 0 1 26.5 0V61.5"
+            />
+            <circle cx="201" cy="44" r="15.5" />
+            <path
+              d="M216.5 26.5V61.5M231.5 26.5V43.5a13.250 13.250 0 0 0 26.5 0V26.5M258 43V61.5M274.5 10V61.5"
+            />
+          </g></svg
+      ></a>
+      <a class="quiet" href="https://github.com/koryei/Overhaul">GitHub</a>
+    </header>
+
+    <main>
+      <div class="intro">
+        <h1>Agents that stay.</h1>
+        <div class="offer">
+          <p>An unofficial interface for T3 Code, with agents that live in your sidebar.</p>
+          <div class="command">
+            <code id="command" tabindex="0"
+              >curl -fsSL https://raw.githubusercontent.com/koryei/Overhaul/main/install.sh |
+              bash</code
+            >
+            <button type="button" id="copy">Copy</button>
+          </div>
+          <p class="small">
+            Needs T3 Code Nightly.
+            <a href="https://github.com/koryei/Overhaul/blob/main/install.sh">Read the script</a>
+            before you run it.
+          </p>
+        </div>
+      </div>
+
+      <section class="show" aria-label="Screenshots">
+        <div class="views" role="group" aria-label="Choose a view">
+          <button type="button" aria-pressed="true" data-view="overview">Overview</button>
+          <button type="button" aria-pressed="false" data-view="captain">Captains</button>
+          <button type="button" aria-pressed="false" data-view="calendar">Calendar</button>
+          <button type="button" aria-pressed="false" data-view="light">Light</button>
+        </div>
+        <figure>
+          <div class="frame">
+            <img
+              id="shot"
+              src="img/overview.webp"
+              width="2000"
+              height="1265"
+              alt="Overhaul in the dark Moonlight theme. Five pixel captains sit at the top of the sidebar, above sections of threads. The chief of staff sums up what the others did."
+              fetchpriority="high"
+            />
+          </div>
+        </figure>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Unofficial and <a href="https://github.com/koryei/Overhaul#where-it-works">early</a>. Not
+        affiliated with T3 Tools, Inc. Built on
+        <a href="https://github.com/maria-rcks/refurnish">refurnish</a>,
+        <a href="https://github.com/SoulSniper-V2/captains">Captains</a> and
+        <a href="https://github.com/pingdotgg/t3code">T3 Code</a>.
+      </p>
+    </footer>
+  </body>
+</html>
