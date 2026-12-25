@@ -24,8 +24,8 @@ body:
   - type: input
     id: frontend
     attributes:
-      label: "refurnish version"
-      description: "Run `head -1 ~/.local/share/classic-frontend/README.txt` in a terminal and paste the code after \"build\"."
+      label: "Overhaul version"
+      description: "Run `git -C ~/.local/share/overhaul/source rev-parse --short HEAD` in a terminal and paste what it prints."
       placeholder: aed47a91a13
     validations:
       required: true

@@ -1,119 +1,143 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logo/wordmark-dark.svg">
-  <img src="logo/wordmark-light.svg" alt="refurnish" height="56">
+  <img src="logo/wordmark-light.svg" alt="Overhaul" height="56">
 </picture>
 
-A different interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
+A calmer interface for the [T3 Code](https://t3.codes) desktop app, with permanent agents in the sidebar.
 
-refurnish is unofficial: it is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
+It brings two projects together: the interface of [refurnish](https://github.com/maria-rcks/refurnish) and the agents of [Captains](https://github.com/SoulSniper-V2/captains). Your threads, agents and settings stay as they are.
+
+> [!IMPORTANT]
+> **Overhaul is unofficial.** It is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.webp">
-  <img src="docs/app-light.webp" alt="A thread in refurnish. The sidebar groups threads into Needs you and Working, and a card beside the chat shows the branch, the changes and how much of each limit is left.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overhaul-dark.webp">
+  <img src="docs/overhaul-light.webp" alt="Overhaul. Five pixel captains sit at the top of the sidebar, with sections of threads below them. The open chat is with the chief of staff, who sums up what the others did.">
 </picture>
 
-<!-- video: when it is ready, drag the mp4 into this file in GitHub's web editor and leave the link it makes alone on this line -->
+## What you get
 
-## What is different
+**Captains, from Captains**
 
-T3 Code's own interface is on the left, refurnish on the right.
+- **Agents that stay.** Give an agent one job and a face, and pin it at the top. The threads it starts stay under it.
+- **A chief of staff.** Captains can hand each other work and send back the result.
+- **Hand over a thread by dragging it.** Drop any thread on a captain, and it joins that captain's threads.
+- **Sections.** Group threads yourself, with a name, an icon and a color.
+- **Routines and a calendar.** Wake a captain on a schedule, and see the week ahead.
+- **Your size.** Big faces, small faces, tiny faces or a list. Everything is under the sliders button.
 
-**Approvals, questions and secrets wait right above the composer.**
+Point at a captain to see what it last said and what its threads are doing:
 
-![Left: the approval is a card in the middle of the chat. Right: it sits directly above the composer.](docs/approval.webp)
+<img src="docs/captains.webp" alt="A card beside a captain called Bug fixer. It shows the last message and two threads, one of them running." width="640">
 
-**Each row in the sidebar says what the thread is waiting for.**
+**A calmer app, from refurnish**
 
-![Left: a row says Approval. Right: the row shows the command that needs approval, and the one below shows the question.](docs/sidebar.webp)
-
-**The details card shows what is left of your session, your week and the context.**
-
-![Left: the card has a row for Finder and one for scripts. Right: Finder is a button, and session, weekly and context limits have rows.](docs/details.webp)
-
-**An error shows up once.**
-
-![Left: the same error is in the chat and in a notice that covers the message. Right: it is only in the chat.](docs/error.webp)
-
-Also:
-
-- Working threads stay in view instead of starting folded away.
+- Approvals and questions wait right above the message box.
+- The sidebar shows what needs you first, and each row says what its thread is waiting for.
+- A details card shows the branch, the changes and how much of your limits is left.
 - Settings open beside your threads, not over them.
-- The side panel lists only what you can open right now, and the button that opens it stays put.
+
+**What Overhaul adds**
+
+- Captains drawn with refurnish's own headings, icons and marks, in light, dark and custom themes.
+- Sections that can do what thread groups could: settle or snooze everything, or pick the project for a new thread.
+- Threads that wait for you come first in their section.
+- Arrow keys that move through captains, sections and threads as one list.
+- The Moonlight theme from Captains, ready to pick.
 
 ## Install
 
 > [!WARNING]
-> A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. This one is experimental, and every update can change its code. The source is in this repository. Only install it if you trust the person behind it.
+> A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. Only install it if you trust the people behind it. Everything it does is in this repository.
 
-You need the Nightly version of [T3 Code](https://t3.codes/download).
+You need the Nightly version of [T3 Code](https://t3.codes/download) and [git](https://git-scm.com/downloads).
 
 1. Download the installer and read it.
 
    ```sh
-   curl -fsSL -o classic-update.sh https://mariasupersecretnewcustomfrontendt3codeexperiment.pages.dev/update.sh
-   less classic-update.sh
+   curl -fsSL -o overhaul-install.sh https://raw.githubusercontent.com/koryei/Overhaul/base/install.sh
+   less overhaul-install.sh
    ```
 
-2. Run it. It puts everything in `~/.local/share/classic-frontend`.
+2. Run it. It builds the interface on your computer, which takes a few minutes and a few gigabytes of space. Everything goes in `~/.local/share/overhaul`, and your shell settings stay as they are.
 
    ```sh
-   bash classic-update.sh
+   bash overhaul-install.sh
    ```
 
-3. In T3 Code, choose **View > Use Custom Frontend…**, paste `~/.local/share/classic-frontend` and choose **Trust and Use**. On Linux and Windows, Alt shows the menu.
+3. In T3 Code, choose **View > Use Custom Frontend…**, paste the folder it printed and choose **Trust and Use**. On Linux and Windows, Alt shows the menu.
+4. For the picture behind the chat, pick **Moonlight** in **Settings > Appearance**.
 
-Or give your coding agent this. It asks you before it installs anything.
+Or paste this to your coding agent:
 
 ```text
-Set this up for me: https://mariasupersecretnewcustomfrontendt3codeexperiment.pages.dev/llms.txt
+Install Overhaul for me: https://github.com/koryei/Overhaul
+
+Read install.sh first and tell me in a few lines what it does. Ask me
+before you run it. When it is done, give me the folder it printed and
+the clicks that are left.
 ```
 
-## Update
+Creating your first captain turns on **Thread groups** (Settings > Labs) on that computer. T3 Code keeps captains and sections there.
+
+## Update, go back, remove
+
+| To do this                         | Do this                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| Update                             | Run the installer again. T3 Code reloads when the new version is ready    |
+| Go back to the version before      | `bash overhaul-install.sh --rollback`                                     |
+| Go back to T3 Code's own interface | **View > Restore Bundled Frontend**. It works even if this one is stuck   |
+| Remove everything                  | Restore the bundled frontend, then `bash overhaul-install.sh --uninstall` |
+
+If an update fails, the version you had keeps working. Nothing updates by itself, and Overhaul sends no data of its own.
+
+## Where it works
+
+|                     |                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Tried so far**    | In a browser on Linux, against a T3 Code 0.1.17 server                                                 |
+| **Not tried yet**   | Inside the desktop app, on macOS or on Windows                                                         |
+| **T3 Code Nightly** | Compared with 0.1.18-nightly.20261224.6746. Every app and server function Overhaul uses is still there |
+
+The code is based on T3 Code 0.1.16, so features that came to T3 Code later are missing.
+
+Known limits:
+
+- The text around captains is in English only.
+- refurnish could pin a thread group. Here you move a section up instead.
+
+## Build it yourself
+
+Install [Vite+](https://viteplus.dev/guide/), then:
 
 ```sh
-bash ~/.local/share/classic-frontend/.classic/update.sh
-```
-
-Add `--install-schedule` to check at login and once a day, and `--remove-schedule` to stop. The app reloads by itself after an update.
-
-## Go back
-
-**View > Restore Bundled Frontend** brings T3 Code's own interface back, even if this one is stuck.
-
-The update command above also takes `--rollback` for the previous version and `--uninstall` to remove everything.
-
-## Platforms
-
-| | |
-|---|---|
-| macOS | Supported |
-| Linux | Works. The installer can't read your T3 Code version, so check that you have the Nightly |
-| Windows | Untested. The installer may run in Git Bash, without the daily check |
-
-## Source
-
-`main` is the source of the latest published version, with T3 Code's full history underneath. refurnish lives in [`apps/web`](apps/web). The other folders are T3 Code, and their docs describe T3 Code.
-
-To build your own, install [Vite+](https://viteplus.dev/guide/), then:
-
-```sh
-git clone --filter=blob:none https://github.com/maria-rcks/refurnish.git
-cd refurnish
-vp install
+git clone --filter=blob:none https://github.com/koryei/Overhaul.git
+cd Overhaul
+vp i --filter '@t3tools/web...'
 cd apps/web
 vp build
 ```
 
 Choose **View > Use Custom Frontend…** in T3 Code and pick the `apps/web/dist` folder.
 
+Overhaul lives in [`apps/web`](apps/web), and captains in [`apps/web/src/components/captains`](apps/web/src/components/captains). The other folders are T3 Code, and their docs describe T3 Code. The name is in [`branding.ts`](apps/web/src/branding.ts), [`install.sh`](install.sh), [`logo`](logo) and this page. [PLAN.md](PLAN.md) explains how the two projects fit together.
+
 If you publish your own version, give it its own name and logo. T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by the MIT license. See the [trademark policy](TRADEMARK.md).
 
 ## Report a problem
 
-[Report a bug](https://github.com/maria-rcks/refurnish/issues/new?template=bug.yml) or [share an idea](https://github.com/maria-rcks/refurnish/issues/new?template=idea.yml).
+[Report a bug](https://github.com/koryei/Overhaul/issues/new?template=bug.yml). If it is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). Please do not send bugs in Overhaul to refurnish or Captains.
 
-If a bug is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
+## Thanks
+
+Almost everything good here was made by someone else:
+
+- **[maria-rcks](https://github.com/maria-rcks)** made [refurnish](https://github.com/maria-rcks/refurnish), the interface this is built on.
+- **[SoulSniper-V2](https://github.com/SoulSniper-V2)** made [Captains](https://github.com/SoulSniper-V2/captains), its faces and the Moonlight theme.
+- **[T3 Tools](https://github.com/pingdotgg/t3code)** made T3 Code, keeps it open source and lets it load custom frontends.
+
+They did not take part in Overhaul and do not endorse it.
 
 ## License
 
-[MIT](LICENSE). [THIRD-PARTY.md](THIRD-PARTY.md) names what comes from others.
+[MIT](LICENSE). Copyright 2026 T3 Tools Inc., maria-rcks and SoulSniper-V2. [THIRD-PARTY.md](THIRD-PARTY.md) says what comes from whom.
