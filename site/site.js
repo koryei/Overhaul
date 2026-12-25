@@ -47,7 +47,8 @@ const copy = document.querySelector("#copy");
 copy.addEventListener("click", async () => {
   const command = document.querySelector("#command");
   try {
-    await navigator.clipboard.writeText(command.textContent);
+    // The formatter wraps the command in the page, so put it back on one line.
+    await navigator.clipboard.writeText(command.textContent.trim().replace(/\s+/g, " "));
     copy.textContent = "Copied";
   } catch {
     // Without clipboard access, select the text so a key press copies it.
