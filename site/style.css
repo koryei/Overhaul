@@ -17,7 +17,7 @@
   --ink: #eceae6;
   --soft: #a3a19c;
   --raised: #171716;
-  --line: #2a2928;
+  --line: #1f1e1d;
   --edge: clamp(1.25rem, 4vw, 4rem);
 }
 
@@ -243,7 +243,7 @@ footer p {
   .frame img {
     height: 100%;
     object-fit: cover;
-    object-position: var(--focus, 0% 0%);
+    object-position: 0 0;
   }
 }
 
