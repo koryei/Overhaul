@@ -1,6 +1,9 @@
 import {
   AuthDiagnosticsReadScope,
   sessionGrantsScope,
+  type EnvironmentId,
+  type ProviderDriverKind,
+  type ProviderInstanceId,
   type ServerConfig,
   type SessionGrantInput,
   type UsageAccessRequest,
@@ -48,6 +51,17 @@ export function resolveUsageAccess(
       : resolve(msg("This connection does not have access to diagnostics and usage.")),
   };
 }
+
+/** One agent, on one environment, that waits for an answer. */
+export interface UsageAccessPrompt {
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string;
+  readonly instanceId: ProviderInstanceId;
+  readonly driver: ProviderDriverKind;
+}
+
+export const usageAccessPromptKey = ({ environmentId, instanceId }: UsageAccessPrompt): string =>
+  `${environmentId}\0${instanceId}`;
 
 /**
  * The agents a session can still answer for. A summary lists who was unanswered when its scan

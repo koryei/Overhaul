@@ -43,6 +43,19 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - [x] Merged into `main`, the default branch
 - [x] Released as 1.0.0
 - [x] Runs in the desktop app on a Mac
+- [ ] T3 Code Wrapped 2026, on the branch `feat/wrapped-new-design` (2026-12-27): tried in a headless
+      browser at desktop and phone size against 0.1.18-nightly.20261226.6805, not yet merged or tried
+      on a Mac
+
+## Wrapped (2026-12-25)
+
+Ported from T3 Code pull requests #56858, #65958 and #65982, web interface only. Choices:
+
+- The server is not ported, since Overhaul ships only the interface. Its handler answers like an
+  older server.
+- The start slide and the share card show Overhaul's mark, not T3 Code's logo.
+- The gift is always in the icon strip, after Usage (or in the sidebar's bottom row), as upstream
+  always shows it. The dot needs a thread from 2026.
 
 ## Better T3 (2026-12-26)
 
