@@ -18,6 +18,10 @@
     "./relay": {
       "types": "./src/relay.ts",
       "import": "./src/relay.ts"
+    },
+    "./wrapped": {
+      "types": "./src/wrapped.ts",
+      "default": "./src/wrapped.ts"
     }
   },
   "scripts": {

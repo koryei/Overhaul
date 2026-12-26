@@ -130,7 +130,7 @@ If an update fails, the version you had keeps working. Nothing updates by itself
 | **Windows**         | Untried                                                                                                |
 | **T3 Code Nightly** | Compared with 0.1.18-nightly.20261224.6746. Every app and server function Overhaul uses is still there |
 
-The code is based on T3 Code 0.1.16, so features that came to T3 Code later are missing.
+The code is based on T3 Code 0.1.16, so features that came to T3 Code later are missing. T3 Code Wrapped 2026 is the exception: it was added from upstream, and the gift in the sidebar opens it.
 
 Known limits:
 
