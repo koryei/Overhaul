@@ -4339,6 +4339,10 @@ const layerWsRpc = (
             processResourceMonitor.readHistory(input),
           [WS_METHODS.serverGetUsageSummary]: (input) => usage.readSummary(input),
           [WS_METHODS.serverRefreshUsageRates]: (_input) => usage.refreshRates,
+          // Not ported: Overhaul ships only the interface. Answering like an older server makes
+          // the client read this machine's year from its threads instead.
+          [WS_METHODS.serverGetWrappedHistory]: (_input) =>
+            Effect.die(`Unknown request tag: ${WS_METHODS.serverGetWrappedHistory}`),
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
