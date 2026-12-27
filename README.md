@@ -7,7 +7,7 @@
 
 [**See it on the website**](https://koryei.github.io/Overhaul/) · [Install](#install) · [Where it works](#where-it-works)
 
-It brings two projects together: the interface of [refurnish](https://github.com/maria-rcks/refurnish) and the agents of [Captains](https://github.com/SoulSniper-V2/captains). Your threads, agents and settings stay as they are.
+It brings together the interface of [refurnish](https://github.com/maria-rcks/refurnish), the agents of [Captains](https://github.com/SoulSniper-V2/captains) and a set of features from [Better T3](https://github.com/paolo-auletta/better-t3). Your threads, agents and settings stay as they are.
 
 > [!IMPORTANT]
 > **Overhaul is unofficial.** It is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
@@ -40,6 +40,16 @@ It brings two projects together: the interface of [refurnish](https://github.com
 - The sidebar shows what needs you first, and each row says what its thread is waiting for.
 - A details card shows the branch, the changes and how much of your limits is left.
 - Settings open beside your threads, not over them.
+
+**Handy extras, from Better T3**
+
+- **Point at what you mean.** Open a picture, a PDF or an HTML preview, press `Cmd+Option+C` (`Ctrl+Alt+C` on Linux and Windows), draw a box and say what you want. The picture of the box and your note go into your message.
+- **Drag things into your message.** Drop a thread, a subagent, a pull request, an issue or a file anywhere on the chat, and your message refers to it.
+- **Ask in the main thread.** Select text in a side chat and quote it in the main thread's message.
+- **See what is waiting with the sidebar closed.** Its button counts the threads that need you or have finished.
+- **Pick your own dates on the Usage page**, up to a year.
+- **Keep long recordings.** Canceling a voice recording of 10 seconds or more asks first.
+- **The Horizon themes.** Quiet black, white and gray, in light and dark, with or without a planet behind the chat.
 
 **What Overhaul adds**
 
@@ -134,7 +144,7 @@ The code is based on T3 Code 0.1.16, so features that came to T3 Code later are 
 
 Known limits:
 
-- The text around captains is in English only.
+- The text around captains and the extras from Better T3 is in English only.
 - refurnish could pin a thread group. Here you move a section up instead.
 
 ## Build it yourself
@@ -157,7 +167,7 @@ If you publish your own version, give it its own name and logo. T3 Code's name a
 
 ## Report a problem
 
-[Report a bug](https://github.com/koryei/Overhaul/issues/new?template=bug.yml). If it is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). Please do not send bugs in Overhaul to refurnish or Captains.
+[Report a bug](https://github.com/koryei/Overhaul/issues/new?template=bug.yml). If it is still there after **View > Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues). Please do not send bugs in Overhaul to refurnish, Captains or Better T3.
 
 Found a security problem? [Report it privately](https://github.com/koryei/Overhaul/security/advisories/new). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -167,10 +177,11 @@ Almost everything good here was made by someone else:
 
 - **[maria-rcks](https://github.com/maria-rcks)** made [refurnish](https://github.com/maria-rcks/refurnish), the interface this is built on.
 - **[SoulSniper-V2](https://github.com/SoulSniper-V2)** made [Captains](https://github.com/SoulSniper-V2/captains), its faces and the Moonlight theme.
+- **[Paolo Auletta](https://github.com/paolo-auletta)** made [Better T3](https://github.com/paolo-auletta/better-t3), where the extras above and the Horizon themes come from.
 - **[T3 Tools](https://github.com/pingdotgg/t3code)** made T3 Code, keeps it open source and lets it load custom frontends.
 
 They did not take part in Overhaul and do not endorse it.
 
 ## License
 
-[MIT](LICENSE). Copyright 2026 T3 Tools Inc., maria-rcks and SoulSniper-V2. [THIRD-PARTY.md](THIRD-PARTY.md) says what comes from whom.
+[MIT](LICENSE). Copyright 2026 T3 Tools Inc., maria-rcks, SoulSniper-V2 and Paolo Auletta. [THIRD-PARTY.md](THIRD-PARTY.md) says what comes from whom.

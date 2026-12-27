@@ -9,7 +9,7 @@ Bug reports, ideas and pull requests are welcome. Be kind, and assume the other 
 - **The problem is gone:** it is ours. Tell us.
 - **The problem is still there:** it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
 
-Please do not send problems with Overhaul to refurnish or Captains.
+Please do not send problems with Overhaul to refurnish, Captains or Better T3.
 
 ## Change something
 
