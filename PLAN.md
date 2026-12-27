@@ -90,7 +90,7 @@ settings file drops fields it does not know. The font uses T3 Code's own setting
 ## Rules
 
 - `main` is the finished project. `base` holds unmodified refurnish: never commit to `base`.
-- To publish the website after a change in `site`: `git push origin "$(git subtree split --prefix site):gh-pages"`.
+- To publish the website after a change in `site`, commit it, then run `git fetch origin gh-pages` and `git push origin "$(git commit-tree HEAD:site -p origin/gh-pages -m "docs: publish the website from $(git rev-parse --short HEAD)"):refs/heads/gh-pages"`. Do not use `git subtree split`: it walks all of T3 Code's history and takes minutes.
 - Atomic Conventional Commits, pushed after each one.
 - Say clearly that the project is unofficial. Do not use T3 Code's name or logo as branding.
 - Keep every original copyright line. GitHub Actions is off (the workflows are T3 Code's own).
