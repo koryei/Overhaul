@@ -1,16 +1,12 @@
-import { ArrowLeftIcon, ChartNoAxesColumnIcon, SettingsIcon } from "~/classicIcons";
+import { ArrowLeftIcon } from "~/classicIcons";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo, useEffect } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 
-import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
-import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { hasMcpFailuresAtom } from "../../state/presentation";
 import { cn } from "../../lib/utils";
-import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -28,15 +24,12 @@ import {
   useSidebar,
   useSidebarMobile,
 } from "../ui/sidebar";
-import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
-import { readIssueListPreferences } from "../issue/issueListPreferences";
-import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { publishSidebarHistoryShelves, type SidebarHistoryShelf } from "./sidebarHistoryShelves";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarNotices } from "./SidebarNotices";
 import { SidebarUpdatePill } from "./SidebarUpdatePill";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { useNavigationDestinations } from "./useNavigationDestinations";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -61,11 +54,17 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
     <div
       className={cn(
         // Not positioned: the backdrop fills the whole header row, behind the thread tools beside this.
-        "flex h-[var(--workspace-topbar-height)] min-w-0 flex-1 flex-row items-center",
+        // The window's title bar height, so it stays level with the page header beside it.
+        "flex h-(--window-titlebar-height) min-w-0 flex-1 flex-row items-center",
         isElectron && "drag-region",
       )}
     >
-      {backdropVariant ? <SidebarStageBackdrop variant={backdropVariant} /> : null}
+      {backdropVariant ? (
+        // Starts under the navigation rail, which shows the first part of the same artwork.
+        <div className="absolute inset-y-0 right-0 -left-(--navigation-rail-width)">
+          <SidebarStageBackdrop variant={backdropVariant} />
+        </div>
+      ) : null}
       <div className="relative top-[calc(var(--workspace-controls-top)-env(safe-area-inset-top))] z-10 ml-[calc(var(--workspace-controls-left)-env(safe-area-inset-left))] flex shrink-0 items-center md:hidden">
         <SidebarTrigger
           variant={backdropVariant ? "media-navigation" : "ghost"}
@@ -79,7 +78,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
           className={cn(
             "hidden h-8 shrink-0 md:block",
             isElectron
-              ? "w-[calc(var(--workspace-controls-left)+var(--workspace-titlebar-control-size)*3+0.375rem)]"
+              ? "w-[calc(var(--workspace-controls-left)+var(--workspace-titlebar-control-size)*3+0.375rem-var(--navigation-rail-width))]"
               : "w-[var(--workspace-titlebar-content-left)]",
           )}
         />
@@ -118,7 +117,7 @@ export function SidebarBrandWidthProbe({
         className={cn(
           "flex shrink-0",
           isElectron
-            ? "ml-[calc(var(--workspace-controls-left)+var(--workspace-titlebar-control-size)*3+0.375rem)]"
+            ? "ml-[calc(var(--workspace-controls-left)+var(--workspace-titlebar-control-size)*3+0.375rem-var(--navigation-rail-width))]"
             : "ml-[var(--workspace-titlebar-content-left)]",
         )}
       >
@@ -158,106 +157,45 @@ interface SidebarHistoryShelfProps {
 }
 
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
-  const navigate = useNavigate();
-  const navigateToMainApp = useNavigateToMainApp();
-  const gt = useGT();
-  const { isMobile, setOpenMobile } = useSidebarMobile();
-  const isOnUtilityPage = useLocation({
-    select: (location) => isSidebarUtilityPage(location.pathname),
-  });
-  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
-  const pullRequestsSupported = usePullRequestsSupported();
-  const issuesSupported = useIssuesSupported();
-  const [hiddenEntries] = useHiddenNavigationEntries();
-  const closeMobileSidebar = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-  };
-  const handlePullRequestsClick = () => {
-    closeMobileSidebar();
-    void navigate({
-      to: "/pull-requests",
-      search: readPullRequestListPreferences(),
-    });
-  };
-  const handleIssuesClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/issues", search: readIssueListPreferences() });
-  };
-  const handleSettingsClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/settings" });
-  };
-
-  const handleUsageClick = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-    void navigate({ to: "/usage" });
-  };
-
-  const handleBackClick = () => {
-    closeMobileSidebar();
-    void navigateToMainApp();
-  };
-
+  const { isMobile } = useSidebarMobile();
   return (
     <SidebarMenu className="flex-row items-center">
-      {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
-            <span>
-              <T>Back</T>
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ) : (
-        <>
-          <SidebarUtilityItem
-            icon={
-              <>
-                <SettingsIcon />
-                {hasMcpFailures ? (
-                  <span
-                    aria-hidden
-                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
-                  />
-                ) : null}
-              </>
-            }
-            label={gt`Settings`}
-            onClick={handleSettingsClick}
-          />
-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
-            <SidebarUtilityItem
-              icon={<PullRequestGlyph.pullRequest />}
-              label={gt`Pull requests`}
-              onClick={handlePullRequestsClick}
-            />
-          ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
-            <SidebarUtilityItem
-              icon={<IssueGlyph.issue />}
-              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
-              onClick={handleIssuesClick}
-            />
-          ) : null}
-          {!hiddenEntries.includes("usage") ? (
-            <SidebarUtilityItem
-              icon={<ChartNoAxesColumnIcon />}
-              label={gt`Usage`}
-              onClick={handleUsageClick}
-            />
-          ) : null}
-        </>
-      )}
+      {/* Wider windows have these on the navigation rail. */}
+      {isMobile ? <SidebarPageLinks /> : null}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
     </SidebarMenu>
   );
 });
+
+function SidebarPageLinks() {
+  const navigateToMainApp = useNavigateToMainApp();
+  const { setOpenMobile } = useSidebarMobile();
+  const { pages, settings } = useNavigationDestinations();
+  const isOnUtilityPage = useLocation({
+    select: (location) => isSidebarUtilityPage(location.pathname),
+  });
+  if (isOnUtilityPage) {
+    return (
+      <SidebarMenuItem className="min-w-0 flex-1">
+        <SidebarMenuButton
+          onClick={() => {
+            setOpenMobile(false);
+            void navigateToMainApp();
+          }}
+        >
+          <ArrowLeftIcon />
+          <span>
+            <T>Back</T>
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+  return [settings, ...pages].map((page) => (
+    <SidebarUtilityItem key={page.path} icon={page.icon} label={page.label} onClick={page.open} />
+  ));
+}
 
 /**
  * Snoozed and Settled sit collapsed under their headings. The command palette opens one the same

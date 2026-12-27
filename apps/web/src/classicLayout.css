@@ -839,7 +839,8 @@
 @media (min-width: 768px) {
   [data-app-sidebar][data-has-history-controls="true"] {
     --sidebar-header-content-left: calc(
-      var(--workspace-controls-left) + var(--workspace-titlebar-control-size) * 3 + 0.375rem
+      var(--workspace-controls-left) + var(--workspace-titlebar-control-size) * 3 + 0.375rem -
+        var(--navigation-rail-width)
     );
   }
 }
