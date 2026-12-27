@@ -17,7 +17,7 @@
 - reloading the thread list after a new build
 - the Horizon and Horizon Planet themes and their picture, in [`theme`](theme)
 
-The commits that brought them in keep Paolo Auletta as their author and name the original commits.
+The commits that brought them in keep Paolo Auletta as their author and name the original commits. The limit cards follow Better T3 at `1af1efd1e3`, and the chart at `6563db03d2`.
 
 The MIT license covers T3 Code's source code, not its brand. T3 Code, T3 Connect, T3 Tools and the T3 logo belong to T3 Tools, Inc. ([trademark policy](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md)). They are named here only to say what Overhaul works with.
 
