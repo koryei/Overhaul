@@ -5,6 +5,7 @@ import {
   USAGE_CONTRACT_VERSION,
   type EnvironmentId,
   type UsageProviderKind,
+  type UsageSummaryInput,
 } from "@t3tools/contracts";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { environmentIdsKey, refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
@@ -57,10 +58,10 @@ import {
 } from "../ui/menu";
 import { closeOpenPopups } from "../ui/open-popups";
 import { ScrollArea } from "../ui/scroll-area";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
+import { makeRangeWindow, UsageDateRangePicker, type UsageDayRange } from "./UsageDateRangePicker";
 import { UsageMeters } from "./UsageMeters";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageSpend } from "./UsageSpend";
@@ -79,6 +80,17 @@ const NO_HIDDEN_PROVIDERS: ReadonlySet<UsageProviderKind> = new Set();
 function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
   return WINDOW_OPTIONS.some((option) => option.days === value);
 }
+
+/** The page's period: a preset number of days up to now, or whole days the person picked. */
+interface WindowSelection {
+  readonly period: number | UsageDayRange;
+  readonly window: UsageSummaryInput;
+}
+
+const presetSelection = (days: number): WindowSelection => ({
+  period: days,
+  window: makeWindow(days, undefined, days === 1 ? "hour" : "day"),
+});
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
 
@@ -103,21 +115,16 @@ export function UsagePage() {
       getCommandPaletteOpener() ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null),
   );
-  const [windowSelection, setWindowSelection] = useState(() => ({
-    days: preferences.windowDays,
-    window: makeWindow(
-      preferences.windowDays,
-      undefined,
-      preferences.windowDays === 1 ? "hour" : "day",
-    ),
-  }));
+  const [windowSelection, setWindowSelection] = useState(() =>
+    presetSelection(preferences.windowDays),
+  );
   const [refreshing, setRefreshing] = useState(false);
   const refreshingRef = useRef(false);
   const [limitsNow, setLimitsNow] = useState(() => Date.now());
   const [priceDialog, setPriceDialog] = useState<{ readonly model?: string } | null>(null);
   const [selectedEnvironmentIds, setSelectedEnvironmentIds] =
     useState<ReadonlySet<EnvironmentId> | null>(null);
-  const { days: windowDays, window } = windowSelection;
+  const { period, window } = windowSelection;
   const usage = useUsage(window, selectedEnvironmentIds, NO_HIDDEN_PROVIDERS);
   const { environments, selectedEnvironments, shown, isPartial } = usage;
   const merged = shown?.merged ?? usage.merged;
@@ -163,8 +170,11 @@ export function UsagePage() {
   const selectWindow = (days: number) => {
     if (!isUsageWindowDays(days)) return;
     updatePreferences({ windowDays: days });
-    setWindowSelection({ days, window: makeWindow(days, undefined, days === 1 ? "hour" : "day") });
+    setWindowSelection(presetSelection(days));
   };
+  // A range is for this visit; the page opens on the last preset.
+  const selectRange = (range: UsageDayRange) =>
+    setWindowSelection({ period: range, window: makeRangeWindow(range) });
 
   const refreshLimits = (automatic = false) =>
     // Settled so the clock still advances when a refresh throws.
@@ -194,14 +204,15 @@ export function UsagePage() {
     if (refreshingRef.current) return;
     refreshingRef.current = true;
     setRefreshing(true);
-    const next = makeWindow(windowDays, undefined, windowDays === 1 ? "hour" : "day");
+    const next =
+      typeof period === "number" ? presetSelection(period).window : makeRangeWindow(period);
     if (
       next.sinceDay !== window.sinceDay ||
       next.untilDay !== window.untilDay ||
       next.sinceTime !== window.sinceTime ||
       next.untilTime !== window.untilTime
     ) {
-      setWindowSelection({ days: windowDays, window: next });
+      setWindowSelection({ period, window: next });
     }
     void Promise.allSettled([
       refreshLimits(),
@@ -274,11 +285,11 @@ export function UsagePage() {
       return;
     }
     const metric = METRIC_OPTIONS.find((option) => option.command === command);
-    const period = WINDOW_OPTIONS.find((option) => option.command === command);
-    if (!metric && !period) return;
+    const preset = WINDOW_OPTIONS.find((option) => option.command === command);
+    if (!metric && !preset) return;
     event.preventDefault();
     event.stopPropagation();
-    if (period) selectWindow(period.days);
+    if (preset) selectWindow(preset.days);
     if (metric) {
       if (metric.value !== "limits") selectSpendMetric(metric.value);
       const section = metric.value === "limits" ? limitsRef.current : spendRef.current;
@@ -317,13 +328,6 @@ export function UsagePage() {
     [],
   );
 
-  const shortcutTitle = (option: (typeof WINDOW_OPTIONS)[number]) => {
-    const shortcut = shortcutLabelForCommand(keybindings, option.command, {
-      context: { usagePageOpen: true },
-    });
-    return shortcut ? gt`${{ label: m(option.label) }} (${{ shortcut }})` : m(option.label);
-  };
-  const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
   const shownHourly = shownWindow.resolution === "hour";
   const periodKeys =
     shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
@@ -369,27 +373,13 @@ export function UsagePage() {
             onOpenModelPrices={() => setPriceDialog({})}
           />
         </span>
-        <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
-          <SelectTrigger
-            aria-label={gt`Usage period`}
-            size="compact"
-            variant="ghost"
-            className="w-auto min-w-0"
-          >
-            <SelectValue>{windowOptionLabel && m(windowOptionLabel)}</SelectValue>
-          </SelectTrigger>
-          <SelectPopup align="end" alignItemWithTrigger={false}>
-            {WINDOW_OPTIONS.map((option) => (
-              <SelectItem
-                key={option.days}
-                value={String(option.days)}
-                title={shortcutTitle(option)}
-              >
-                {m(option.label)}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
+        <UsageDateRangePicker
+          presetDays={typeof period === "number" ? period : null}
+          window={window}
+          keybindings={keybindings}
+          onSelectPreset={selectWindow}
+          onSelectRange={selectRange}
+        />
         <SharedTooltipTrigger
           render={
             <Button
