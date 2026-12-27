@@ -14,6 +14,7 @@
 - the sidebar's icon rail and its count of waiting threads, the layout of its rows and the rounded page beside it
 - the dot marks for what the agent is doing, and the squares over a picture that is still on its way
 - Geist Mono as the default font
+- the choice between a rail and links at the bottom, rounded and flat pages, and square and smooth charts
 - the question before a long voice recording is thrown away
 - the look of the Usage page (the limit cards, the bars and the chart of small squares) and its date range picker
 - reloading the thread list after a new build

@@ -70,8 +70,12 @@ The sidebar follows Better T3's redesign, with these differences:
 - Captains, sections and refurnish's header with its artwork stay. The button that closes the list
   sits at the top of the rail and never moves; in Better T3 it moves with the list.
 - Rows that wait for you still say what they ask, in place of the project's name.
-- Better T3's settings for a flat page or a rail at the bottom are left out: one layout to maintain.
 - In dark mode the sidebar is a step lighter than the page, or the rounded page would not show.
+
+Every new look can be turned off, since 2026-12-27. Settings > Appearance > Look holds the frame,
+marks, squares and font (`apps/web/src/interfaceLook.ts`), and the sidebar's Customize panel holds
+what a row shows and where Working lists. The look is saved on the device, because T3 Code's own
+settings file drops fields it does not know. The font uses T3 Code's own setting.
 
 ## Batches
 
