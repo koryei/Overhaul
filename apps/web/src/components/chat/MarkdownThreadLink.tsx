@@ -128,7 +128,7 @@ export function MarkdownThreadLink(props: {
                       navigate,
                     }),
                   // Outside a thread there is no panel to read it in.
-                  { panel: panelRef !== null },
+                  { panel: panelRef !== null, reference: { ...writtenRef, title } },
                 )}
               />
             }

@@ -422,7 +422,18 @@ function RemoteSubagentRow(props: {
             timing={toSubagentElapsedInput(row)}
           />
         }
-        triggerProps={opener ? trigger(opener.open, { panel: opener.mode === "linked" }) : null}
+        triggerProps={
+          opener
+            ? trigger(opener.open, {
+                panel: opener.mode === "linked",
+                reference: {
+                  environmentId: remoteChild.environmentId,
+                  threadId: remoteChild.threadId,
+                  title,
+                },
+              })
+            : null
+        }
         tooltip={
           <TooltipPopup side="left">
             <span className="block font-medium">{title}</span>
@@ -526,8 +537,12 @@ function SubagentRowItem(props: {
     stopTarget?.kind === "workflow"
       ? stopTarget.input.subagentId
       : (childThreadId ?? subagent?.id ?? row.key);
-  const openTrigger = (id: ThreadId | null) =>
-    id !== null ? trigger((intent) => ctx.openSideThread(id, intent)) : null;
+  const openTrigger = (id: ThreadId | null, name: string) =>
+    id !== null
+      ? trigger((intent) => ctx.openSideThread(id, intent), {
+          reference: { environmentId: ctx.threadRef.environmentId, threadId: id, title: name },
+        })
+      : null;
   const isOpen = (id: ThreadId | null) => id !== null && ctx.openSurfaceIds.has(`thread:${id}`);
   const hasHoverCard = Boolean(subagent && providerInstanceId);
   // The hover card carries progress and results; the row keeps only a failure reason.
@@ -597,7 +612,7 @@ function SubagentRowItem(props: {
                     threadRelationshipStatusLabel(member.status, m)
                   )
                 }
-                triggerProps={openTrigger(memberThreadId)}
+                triggerProps={openTrigger(memberThreadId, member.title)}
                 tooltip={
                   providerInstanceId ? (
                     <ThreadHoverCardPopup side="left">
@@ -692,7 +707,7 @@ function SubagentRowItem(props: {
             timing={timing}
           />
         }
-        triggerProps={openTrigger(childThreadId)}
+        triggerProps={openTrigger(childThreadId, title)}
         tooltip={
           subagent && providerInstanceId ? (
             <ThreadHoverCardPopup side="left">

@@ -5,7 +5,13 @@ import {
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  ServerProvider,
+  ThreadId,
+} from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import { ChevronDownIcon, SquareIcon } from "~/classicIcons";
 import { useState, type ReactNode } from "react";
@@ -69,6 +75,7 @@ function WorkflowMemberRow({
   providers,
   providerEntries,
   driver,
+  environmentId,
   onOpen,
 }: {
   member: RuntimeSubagent;
@@ -77,6 +84,7 @@ function WorkflowMemberRow({
   providers: ReadonlyArray<ServerProvider> | undefined;
   providerEntries: ReadonlyArray<ProviderInstanceEntry>;
   driver: ProviderDriverKind | undefined;
+  environmentId: EnvironmentId;
   onOpen: (threadId: string, intent: SideThreadOpenIntent) => void;
 }) {
   const gt = useGT();
@@ -93,7 +101,15 @@ function WorkflowMemberRow({
               part="row"
               aria-label={gt`Open ${{ title: member.title }} chat`}
               disabled={!canOpen}
-              {...(canOpen ? trigger((intent) => onOpen(threadId, intent)) : {})}
+              {...(canOpen
+                ? trigger((intent) => onOpen(threadId, intent), {
+                    reference: {
+                      environmentId,
+                      threadId: threadId as ThreadId,
+                      title: member.title,
+                    },
+                  })
+                : {})}
             />
           }
         >
@@ -135,6 +151,7 @@ function WorkflowMemberRow({
 }
 
 export function ThreadLineageWorkflowRow({
+  environmentId,
   group,
   header,
   providerInstanceId,
@@ -147,6 +164,7 @@ export function ThreadLineageWorkflowRow({
   stopping,
   stopDisabled,
 }: {
+  readonly environmentId: EnvironmentId;
   readonly group: SubagentWorkflowGroup;
   readonly header: ReactNode;
   readonly providerInstanceId: ProviderInstanceId;
@@ -267,6 +285,7 @@ export function ThreadLineageWorkflowRow({
                         provider={provider}
                         providers={providers}
                         providerEntries={providerEntries}
+                        environmentId={environmentId}
                         driver={driver}
                         onOpen={onOpenThread}
                       />
@@ -284,6 +303,7 @@ export function ThreadLineageWorkflowRow({
               provider={provider}
               providers={providers}
               providerEntries={providerEntries}
+              environmentId={environmentId}
               driver={driver}
               onOpen={onOpenThread}
             />

@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { referenceDragProps } from "./referenceDrag";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { SectionHeaderStatus } from "../ui/collapsible-section-header";
@@ -457,7 +458,16 @@ function RemoteSubagentRow(props: {
               variant="ghost"
               part="row"
               className={THREAD_LINEAGE_ROW_CLASS}
-              {...(opener ? trigger(opener.open, { panel: opener.mode === "linked" }) : {})}
+              {...(opener
+                ? trigger(opener.open, {
+                    panel: opener.mode === "linked",
+                    reference: {
+                      environmentId: remoteChild.environmentId,
+                      threadId: remoteChild.threadId,
+                      title,
+                    },
+                  })
+                : {})}
             />
           }
         >
@@ -1095,10 +1105,14 @@ export function ThreadRelationshipsPanel(props: {
     const isSideChat = node?.thread?.lineage.sideChat === true && !isParent;
     const relationship = isSideChat ? gt`Side chat` : relationshipLabel(edge, props.threadId, m);
     const hint = relationshipHint(edge, props.threadId, isSideChat, m);
+    const reference = { environmentId: props.environmentId, threadId, title: threadTitle };
     const openProps =
       isSideChat || (isSubagent && !isParent)
-        ? trigger((intent) => openSideThreadRow(threadId, intent))
-        : { onClick: () => openThread(threadId) };
+        ? trigger((intent) => openSideThreadRow(threadId, intent), { reference })
+        : {
+            onClick: () => openThread(threadId),
+            ...referenceDragProps({ type: "thread", ...reference }),
+          };
     const RelationshipPopup = agent ? ThreadHoverCardPopup : TooltipPopup;
     const relationshipTooltip = agent ? (
       <LineageSubagentTooltip
@@ -1231,6 +1245,7 @@ export function ThreadRelationshipsPanel(props: {
     if (workflowGroup && agent) {
       return (
         <ThreadLineageWorkflowRow
+          environmentId={props.environmentId}
           key={threadId}
           group={workflowGroup}
           providerInstanceId={agent.providerInstanceId}
