@@ -650,6 +650,8 @@ function useSidebarThreads(input: {
   readonly folderGroups: readonly SidebarProjectSnapshot[] | null;
   // Keeps folders with no active threads, so a project the user filtered to or pinned can start one.
   readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
+  /** Working lists above Idle, or below it. */
+  readonly workingFirst: boolean;
 }) {
   const {
     projectScopeKey,
@@ -839,10 +841,11 @@ function useSidebarThreads(input: {
     ...visiblePinned,
     ...groupThreads,
     ...visibleNeeds,
-    ...visibleWorkingThreads,
+    ...(input.workingFirst ? visibleWorkingThreads : EMPTY_THREADS),
     ...(projectFolders === null
       ? visibleActiveThreads
       : projectFolders.flatMap((folder) => folder.threads)),
+    ...(input.workingFirst ? EMPTY_THREADS : visibleWorkingThreads),
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
   ];
@@ -1438,6 +1441,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const { options: captainOptions, changeOptions: changeCaptainOptions } = useSidebarOptions();
+  const { workingFirst } = captainOptions;
   const hiddenEnvironmentIds = new Set<string>(captainOptions.hiddenEnvironments);
   const threads =
     hiddenEnvironmentIds.size === 0
@@ -1741,6 +1745,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : scopedProjectGroups
       : null,
+    workingFirst,
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
@@ -1916,10 +1921,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Search hides them, so they drop out while it is open.
   const listedDraftIds = isSearchingThreads ? EMPTY_DRAFT_IDS : visibleDraftIds;
   const draftIdByRowKey = new Map<string, DraftId>(listedDraftIds.map((id) => [`draft:${id}`, id]));
-  // Drafts list below Idle and above Snoozed, so jumps and traversal reach them there.
+  // Drafts list right below Idle, so jumps and traversal reach them there.
   const belowDrafts = chatKeys.findIndex((key) => {
     const section = sectionByThreadKey.get(key);
-    return section === "snoozed" || section === "settled";
+    return (
+      (section === "working" && !workingFirst) || section === "snoozed" || section === "settled"
+    );
   });
   const draftsAt = belowDrafts < 0 ? chatKeys.length : belowDrafts;
   const orderedRowKeys = [
@@ -2837,10 +2844,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push({ kind: "marker", marker: "needs-header" });
       items.push(...rowsOf(visibleNeeds, "active"));
     }
-    if (workingThreads.length > 0) {
-      items.push({ kind: "marker", marker: "working-header" });
-      items.push(...rowsOf(visibleWorkingThreads, "working"));
-    }
+    const workingItems: ReadonlyArray<SidebarListItem> =
+      workingThreads.length > 0
+        ? [
+            { kind: "marker", marker: "working-header" },
+            ...rowsOf(visibleWorkingThreads, "working"),
+          ]
+        : [];
+    if (workingFirst) items.push(...workingItems);
     // The rest list under Idle, the way the other sections do. Project folders are their own
     // headings, so they take no Idle heading.
     if (projectFolders === null && activeThreads.length > 0) {
@@ -2849,6 +2860,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     items.push({ kind: "marker", marker: "active-placeholder" });
     items.push(...rowsOf(visibleActiveThreads, "active"));
     if (draftIds.length > 0) items.push({ kind: "marker", marker: "drafts" });
+    if (!workingFirst) items.push(...workingItems);
     if (snoozedThreads.length > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });
     }
@@ -4339,6 +4351,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           className="flex-1"
           role="presentation"
           data-sidebar-thread-list=""
+          data-row-machine={captainOptions.rowMachine ? undefined : "off"}
+          data-row-agent={captainOptions.rowAgent ? undefined : "off"}
         >
           {isSearchingThreads ? null : (
             <SidebarNav

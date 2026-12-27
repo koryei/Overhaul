@@ -83,6 +83,19 @@ export function CustomizePanel(props: {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const divider = <div className="h-px bg-border" />;
+  const settingsLink = (label: string, hash: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        setIsOpen(false);
+        void navigate({ to: "/settings/appearance", hash });
+      }}
+      className="flex cursor-pointer items-center gap-1 rounded-sm text-left text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      {label}
+      <ChevronRightIcon className="size-3" />
+    </button>
+  );
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger
@@ -99,17 +112,7 @@ export function CustomizePanel(props: {
               options={ROW_STYLES}
               onChange={(rows) => changeOptions({ rows })}
             />
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                void navigate({ to: "/settings/appearance", hash: "sidebar-row-layout" });
-              }}
-              className="flex cursor-pointer items-center gap-1 rounded-sm text-left text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-            >
-              Choose what each row shows
-              <ChevronRightIcon className="size-3" />
-            </button>
+            {settingsLink("Choose what each row shows", "sidebar-row-layout")}
           </div>
           <Choice
             label="Captains"
@@ -123,6 +126,24 @@ export function CustomizePanel(props: {
             options={SORTS}
             onChange={(sort) => changeOptions({ sort })}
           />
+          {divider}
+          <div className="grid gap-2.5">
+            <Toggle
+              label="Machine in each row"
+              checked={options.rowMachine}
+              onChange={(rowMachine) => changeOptions({ rowMachine })}
+            />
+            <Toggle
+              label="Agent logo in each row"
+              checked={options.rowAgent}
+              onChange={(rowAgent) => changeOptions({ rowAgent })}
+            />
+            <Toggle
+              label="Working above Idle"
+              checked={options.workingFirst}
+              onChange={(workingFirst) => changeOptions({ workingFirst })}
+            />
+          </div>
           {divider}
           <div className="grid gap-2.5">
             <Toggle
@@ -176,6 +197,8 @@ export function CustomizePanel(props: {
               </div>
             </>
           ) : null}
+          {divider}
+          {settingsLink("Rail, page, marks and font", "appearance-look")}
         </div>
       </PopoverPopup>
     </Popover>

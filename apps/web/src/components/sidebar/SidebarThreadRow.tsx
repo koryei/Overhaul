@@ -600,7 +600,7 @@ export function SidebarInboxRowContent(props: {
 /** Names a remote machine on a default row's second line, after the project. */
 export function SidebarInboxMachine(props: { label: string; kind: EnvironmentMachineKind }) {
   return (
-    <span className="flex min-w-0 items-center gap-1 text-secondary-label">
+    <span data-inbox-row-machine className="flex min-w-0 items-center gap-1 text-secondary-label">
       <EnvironmentMachineIcon
         aria-hidden
         kind={props.kind}
