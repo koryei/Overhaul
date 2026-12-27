@@ -1,3 +1,4 @@
+import { TraceSignal } from "./TraceSignal";
 import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
@@ -77,11 +78,7 @@ import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplat
 import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
 import {
   ArrowRightIcon,
-  BotIcon,
-  CircleAlertIcon,
   MessageSquareIcon,
-  MessagesSquareIcon,
-  Minimize2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
 } from "~/classicIcons";
@@ -1615,7 +1612,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 ? parentThreadLink.title
                 : gt`${{ title: parentThreadLink.title }} on ${{ environment: parentThreadLink.environmentLabel }}`
             }
-            icon={parentThreadLink.sideChat ? MessagesSquareIcon : BotIcon}
+            mark="fork"
             {...(parentThreadLink.open === undefined
               ? {}
               : {
@@ -2278,7 +2275,6 @@ function ContextCompactionTimelineRow({
         ? gt`${{ title: row.title }} ${{ before: row.tokenCounts.before }} → ${{ after: row.tokenCounts.after }} tokens`
         : row.title
       : row.label;
-  const Icon = row.failed ? CircleAlertIcon : Minimize2Icon;
   const content = (
     <>
       {row.tokenCounts ? (
@@ -2312,17 +2308,11 @@ function ContextCompactionTimelineRow({
   const renderRow = (highlighted: boolean) => (
     <WorkLogRow
       icon={
-        <Icon
-          aria-hidden
-          className={cn(
-            "block size-4 shrink-0 stroke-2",
-            row.failed
-              ? "text-destructive"
-              : highlighted
-                ? "text-foreground"
-                : // The same quiet weight a tool call's icon has.
-                  "text-icon-muted opacity-70 light:brightness-60",
-          )}
+        <TraceSignal
+          pattern={row.failed ? "fail" : "group"}
+          className={
+            row.failed ? "text-destructive" : highlighted ? "text-foreground" : "text-icon-muted"
+          }
         />
       }
       label={
