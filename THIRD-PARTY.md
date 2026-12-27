@@ -6,6 +6,19 @@
 
 **Captains** (https://github.com/SoulSniper-V2/captains), MIT license, Copyright (c) 2026 SoulSniper-V2. The captains, their pixel faces, sections, routines and calendar come from it, in [`apps/web/src/components/captains`](apps/web/src/components/captains), and so does the Moonlight theme in [`theme`](theme). The install script follows its installer.
 
+**Better T3** (https://github.com/paolo-auletta/better-t3), MIT license. Better T3 is Paolo Auletta's fork of T3 Code. These parts come from it, adapted to Overhaul:
+
+- comments on a region of a picture, PDF or HTML preview
+- dragging threads, subagents, pull requests, issues and files into a message
+- "Ask in main thread" for text selected in a side chat
+- the count on the button of a closed sidebar
+- the question before a long voice recording is thrown away
+- the date range picker on the Usage page
+- reloading the thread list after a new build
+- the Horizon and Horizon Planet themes and their picture, in [`theme`](theme)
+
+The commits that brought them in keep Paolo Auletta as their author and name the original commits.
+
 The MIT license covers T3 Code's source code, not its brand. T3 Code, T3 Connect, T3 Tools and the T3 logo belong to T3 Tools, Inc. ([trademark policy](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md)). They are named here only to say what Overhaul works with.
 
 **Libraries.** Each build carries the licenses of the libraries inside it, in `third-party-licenses.json` and `pierre-icons-LICENSE.txt` in the build folder.

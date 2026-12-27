@@ -5,11 +5,12 @@ refurnish's interface with Captains' permanent sidebar agents.
 
 "Overhaul" is the working name. Keep it in as few places as possible so it is easy to change.
 
-## Sources (both MIT)
+## Sources (all MIT)
 
 - refurnish by maria-rcks: https://github.com/maria-rcks/refurnish (the base, with full history)
 - Captains by SoulSniper-V2: https://github.com/SoulSniper-V2/captains
-- Both build on T3 Code by T3 Tools Inc.: https://github.com/pingdotgg/t3code
+- Better T3 by Paolo Auletta: https://github.com/paolo-auletta/better-t3 (single features, since 2026-12-26)
+- All build on T3 Code by T3 Tools Inc.: https://github.com/pingdotgg/t3code
 
 ## How the two fit together
 
@@ -42,6 +43,25 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - [x] Merged into `main`, the default branch
 - [x] Released as 1.0.0
 - [x] Runs in the desktop app on a Mac
+
+## Better T3 (2026-12-26)
+
+Better T3 is a separate redesign on a newer T3 Code (0.1.18), so it is not merged. Single features
+are cherry-picked, which keeps its author on the commits. The rule: take what lets you do something
+new, leave what only restyles refurnish.
+
+| Better T3 feature                                | Choice                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------ |
+| Comment on a region                              | Taken, with Overhaul's own comment form                      |
+| Drag anything into a message                     | Taken; dropping on a captain still hands the thread over     |
+| Ask in main thread, closed-sidebar count         | Taken                                                        |
+| Question before a long recording is lost         | Taken, and also asked for a recording that runs off screen   |
+| Usage date range                                 | Taken, in refurnish's Usage page                             |
+| Horizon and Horizon Planet                       | Taken as themes to pick. The default look stays              |
+| GitHub contribution calendar                     | Left out: it needs a background service and the `gh` sign-in |
+| New Settings, sidebar, status pill, Usage charts | Left out: they replace refurnish's versions                  |
+| Dot marks, image mosaic, dithering               | Left out: a different visual language from refurnish's       |
+| Signed builds and automatic updates              | Left out: Overhaul promises that nothing updates by itself   |
 
 ## Batches
 
