@@ -46,7 +46,7 @@ It brings together the interface of [refurnish](https://github.com/maria-rcks/re
 - **A sidebar that takes less room.** Each thread shows its project, its machine and its agent on one line, with its status as an icon. The app's pages sit in a slim strip of icons on the left, which stays when you close the list and counts the threads that need you.
 - **One look for what the agent does.** Small marks made of squares show thinking, searching, running a command, editing or waiting. They move while the agent works.
 - **Pictures that arrive in squares.** While an agent makes a picture, or one is slow to load, you see it come together.
-- **A terminal font everywhere.** The app uses Geist Mono.
+- **A terminal font everywhere.** The app uses Paper Mono.
 - **Point at what you mean.** Open a picture, a PDF or an HTML preview, press `Cmd+Option+C` (`Ctrl+Alt+C` on Linux and Windows), draw a box and say what you want. The picture of the box and your note go into your message.
 - **Drag things into your message.** Drop a thread, a subagent, a pull request, an issue or a file anywhere on the chat, and your message refers to it.
 - **Ask in the main thread.** Select text in a side chat and quote it in the main thread's message.
