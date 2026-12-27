@@ -54,15 +54,24 @@ new, leave what only restyles refurnish.
 | ------------------------------------------ | ------------------------------------------------------------------ |
 | Comment on a region                        | Taken, with Overhaul's own comment form                            |
 | Drag anything into a message               | Taken; dropping on a captain still hands the thread over           |
-| Ask in main thread, closed-sidebar count   | Taken                                                              |
+| Ask in main thread                         | Taken                                                              |
+| Icon rail, rounded page, sidebar rows      | Taken on 2026-12-27 at the user's request, see below               |
 | Question before a long recording is lost   | Taken, and also asked for a recording that runs off screen         |
 | Usage date range                           | Taken, in refurnish's Usage page                                   |
 | Horizon and Horizon Planet                 | Taken as themes to pick. The default look stays                    |
 | GitHub contribution calendar               | Left out: it needs a background service and the `gh` sign-in       |
 | Limit cards, dithered bars and Usage chart | Taken on 2026-12-26 at the user's request, over refurnish's meters |
-| New Settings, sidebar, status pill         | Left out: they replace refurnish's versions                        |
-| Dot marks, image mosaic                    | Left out: a different visual language from refurnish's             |
+| New Settings, status pill                  | Left out: they replace refurnish's versions                        |
+| Dot marks, image mosaic, Geist Mono        | Taken on 2026-12-27 at the user's request                          |
 | Signed builds and automatic updates        | Left out: Overhaul promises that nothing updates by itself         |
+
+The sidebar follows Better T3's redesign, with these differences:
+
+- Captains, sections and refurnish's header with its artwork stay. The button that closes the list
+  sits at the top of the rail and never moves; in Better T3 it moves with the list.
+- Rows that wait for you still say what they ask, in place of the project's name.
+- Better T3's settings for a flat page or a rail at the bottom are left out: one layout to maintain.
+- In dark mode the sidebar is a step lighter than the page, or the rounded page would not show.
 
 ## Batches
 
