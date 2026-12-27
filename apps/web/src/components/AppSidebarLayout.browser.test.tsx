@@ -20,6 +20,8 @@ vi.mock(import("../state/server"), async (original) => {
 vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 
 import { AppSidebarLayout } from "./AppSidebarLayout";
+import { LookSettings } from "./settings/LookSettings";
+import { SettingsScopeProvider } from "./settings/SettingsScopeContext";
 
 describe("sidebar toggle shortcut", () => {
   it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {
@@ -119,4 +121,22 @@ it("keeps the app's pages in reach while the thread list is closed", async () =>
   await expect.element(rail.getByRole("button", { name: "Settings" })).toBeInViewport();
   await userEvent.click(threads);
   await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("expanded"));
+});
+
+it("follows the look chosen in Settings at once, and goes back on reset", async () => {
+  await page.viewport(1280, 800);
+  localStorage.removeItem("t3code:interface-look:v1");
+  await using screen = await render(
+    <AppSidebarLayout>
+      <SettingsScopeProvider search={{}} onChange={() => {}} deviceOnly>
+        <LookSettings />
+      </SettingsScopeProvider>
+    </AppSidebarLayout>,
+  );
+  const rail = screen.getByRole("navigation", { name: "Navigation" });
+  await expect.element(rail).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Bottom" }));
+  await expect.element(rail).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Reset page links to default" }));
+  await expect.element(rail).toBeVisible();
 });

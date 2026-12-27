@@ -218,7 +218,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 /* The page sits on the window as a card. Its header gives up the gap above and below, so its
    middle stays level with the native macOS buttons, which the page cannot move. Pop-outs and
    portals sit outside the frame and keep the full title bar height. */
-[data-workspace-frame] {
+[data-workspace-frame][data-page-style="rounded"] {
   @variant md {
     --workspace-inset: 6px;
     --workspace-topbar-height: max(
@@ -228,18 +228,23 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --workspace-card-top: var(--workspace-inset);
     --workspace-controls-top: calc(env(titlebar-area-y, 0px) + var(--workspace-card-top));
     --workspace-controls-right: calc(var(--window-controls-right) + var(--workspace-inset));
+  }
+}
+[data-workspace-frame][data-page-links="left"] {
+  @variant md {
     --navigation-rail-width: 3rem;
   }
 }
 
 /* Without the sidebar the page card would cut through the macOS buttons. They keep their row to
    themselves, and the whole card, header included, starts below it. */
-[data-workspace-frame][data-window-buttons]:is(
+[data-workspace-frame][data-page-style="rounded"][data-window-buttons]:is(
     [data-sidebar-state="collapsed"]:not([data-sidebar-drag-state="expanded"]),
     [data-sidebar-drag-state="collapsed"]
   ) {
   @variant md {
     --workspace-card-top: var(--window-titlebar-height);
+    --workspace-titlebar-content-start: var(--workspace-gutter-start);
   }
 }
 

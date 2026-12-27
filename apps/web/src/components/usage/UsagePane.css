@@ -463,6 +463,9 @@
   max-width: none;
   image-rendering: pixelated;
 }
+:root[data-squares="off"] [data-usage-dither-plot] > canvas {
+  image-rendering: auto;
+}
 [data-usage-plot] > svg {
   position: relative;
   display: block;

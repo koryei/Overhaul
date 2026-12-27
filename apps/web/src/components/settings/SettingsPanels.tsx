@@ -3,6 +3,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
+import { changeInterfaceLook, DEFAULT_INTERFACE_LOOK, useInterfaceLook } from "../../interfaceLook";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { useRightPanelStore } from "../../rightPanelStore";
 import {
@@ -477,6 +478,7 @@ export function useSettingsRestore(onRestored?: () => void) {
   const messages = useMessages();
   const gt = useGT();
   const [hiddenNavigationEntries, setHiddenNavigationEntries] = useHiddenNavigationEntries();
+  const look = useInterfaceLook();
   const threadDetailsStartOpen = useRightPanelStore((state) => state.threadDetailsStartOpen);
   const [resizeImageAttachments, setResizeImageAttachments] = useResizeImageAttachments();
   const {
@@ -499,6 +501,7 @@ export function useSettingsRestore(onRestored?: () => void) {
 
   const changedSettingLabels = [
     ...(hiddenNavigationEntries.length > 0 ? [gt`Navigation entries`] : []),
+    ...(Equal.equals(look, DEFAULT_INTERFACE_LOOK) ? [] : [gt`Look`]),
     ...(theme !== "system" ? [gt`Theme`] : []),
     ...(!followSystem ? [gt`Follow system`] : []),
     ...(themeHalves !== null ? [gt`Theme mix`] : []),
@@ -804,6 +807,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       enableAgentBrowserAccess: DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess,
     });
     setHiddenNavigationEntries([]);
+    changeInterfaceLook(DEFAULT_INTERFACE_LOOK);
     useRightPanelStore.getState().setThreadDetailsStartOpen(true);
     setResizeImageAttachments(DEFAULT_RESIZE_IMAGE_ATTACHMENTS);
     onRestored?.();

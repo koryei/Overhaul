@@ -1,3 +1,4 @@
+import { startInterfaceLook } from "./interfaceLook";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -125,6 +126,7 @@ function startClientAppearance(): void {
       });
     }
   };
+  startInterfaceLook(root);
   subscribeClientSettings(apply);
   subscribeLocalStorageKey(TYPOGRAPHY_ADVANCED_STORAGE_KEY, apply);
   apply();
