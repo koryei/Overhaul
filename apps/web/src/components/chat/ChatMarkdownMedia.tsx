@@ -1,3 +1,4 @@
+import { coverWhileWaiting, generatedImageWaitKey, takeMediaCover } from "./mediaWait";
 import { mediaFileReference, mediaUrlReference } from "@t3tools/client-runtime/media-reference";
 import type {
   AssetImageDimensions,
@@ -12,6 +13,7 @@ import {
   createContext,
   memo,
   use,
+  useId,
   useState,
   type ComponentProps,
   type CSSProperties,
@@ -244,10 +246,14 @@ export function ChatMarkdownImage(props: {
     | undefined;
   readonly actionsSource: MediaActionSource;
   readonly originalUrl?: string | undefined;
+  /** The wait this image ends, when it began before this image was in the chat. */
+  readonly waitKey?: string | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
+  const ownWaitKey = useId();
+  const waitKey = props.waitKey ?? ownWaitKey;
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = props.src ?? loadedSrc;
@@ -263,6 +269,7 @@ export function ChatMarkdownImage(props: {
       actionsSource: props.actionsSource,
       ...(props.originalUrl ? { originalUrl: props.originalUrl } : {}),
     });
+    if (settled) takeMediaCover(image, waitKey);
     return cancelDetachedImage(image);
   };
   const imageEvents = (loadingSrc: string) => ({
@@ -320,7 +327,9 @@ export function ChatMarkdownImage(props: {
   return (
     <MediaActions source={props.actionsSource}>
       <span
+        ref={failed ? undefined : coverWhileWaiting}
         id={props.imageProps?.id}
+        data-media-wait={waitKey}
         data-markdown-copy={props.copyMarkdown}
         className={cn(
           CHAT_MARKDOWN_MEDIA_LAYOUT_CLASS_NAME,
@@ -568,6 +577,11 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       imageProps={props.imageProps}
       actionsSource={actionsSource}
       originalUrl={props.originalUrl}
+      waitKey={
+        resource._tag === "media-file" && /[\\/]generated_images[\\/]/.test(resource.path)
+          ? generatedImageWaitKey(resource.threadId)
+          : undefined
+      }
       onImageExpand={props.onImageExpand}
     />
   );
