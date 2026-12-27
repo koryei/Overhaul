@@ -159,7 +159,7 @@ export function LookSettings() {
       />
       <SettingsRow
         {...setting("look-font")}
-        description={gt`Paper Mono, your computer's own font, or the fonts of refurnish and T3 Code. Pick any other under Typography.`}
+        description={gt`M PLUS Code, your computer's own font, or the fonts of refurnish and T3 Code. Pick any other under Typography.`}
         control={
           <Choice
             label={gt`Font style`}

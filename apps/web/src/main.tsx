@@ -3,7 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/paper-mono";
+import "@fontsource-variable/m-plus-code-latin";
 import "@fontsource-variable/inter";
 import "./index.css";
 

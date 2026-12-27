@@ -11,16 +11,16 @@ import {
 } from "@t3tools/contracts";
 
 /** Bundled with the app, so every machine shows the same default font. */
-export const BUNDLED_FONT_FAMILY = "Paper Mono Variable";
-const BUNDLED_FONT_LABEL = "Paper Mono";
+export const BUNDLED_FONT_FAMILY = "M PLUS Code Latin Variable";
+const BUNDLED_FONT_LABEL = "M PLUS Code";
 
-// Paper Mono has no Cyrillic letters, so those come from Geist Mono, which is almost as wide.
+// M PLUS Code has no Cyrillic letters, so those come from Geist Mono.
 export const DEFAULT_SANS_FONT_STACK =
-  '"Paper Mono Variable", "Paper Mono", "Geist Mono Variable", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
+  '"M PLUS Code Latin Variable", "M PLUS Code Latin", "Geist Mono Variable", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
 
 // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
 export const DEFAULT_CODE_FONT_STACK =
-  '"Paper Mono Variable", "Paper Mono", "Geist Mono Variable", "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
+  '"M PLUS Code Latin Variable", "M PLUS Code Latin", "Geist Mono Variable", "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
 
 /**
  * A saved font name that stands for the fonts refurnish and T3 Code use. T3 Code's own interface

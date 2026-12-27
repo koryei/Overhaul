@@ -412,7 +412,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Font style"),
     to: "/settings/appearance",
     searchTerms: [
-      msg("look typography terminal monospace paper mono system classic inter sf pro refurnish"),
+      msg("look typography terminal monospace m plus code system classic inter sf pro refurnish"),
     ],
   },
   {
