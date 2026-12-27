@@ -1,0 +1,58 @@
+/* The usage bar from Better T3: small squares that thin out where the level ends, over a faint
+   checker for the rest. The parent sets the size, the corners and the color. */
+[data-usage-dither],
+[data-usage-dither-bar],
+[data-usage-dither-rest] {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+[data-usage-dither] {
+  pointer-events: none;
+}
+[data-usage-dither-bar] {
+  overflow: hidden;
+}
+/* A real gap around the pace line, so no painted notch shows over a hover color. */
+[data-usage-dither][data-marked] > [data-usage-dither-bar] {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(var(--usage-mark) - 3px),
+    transparent 0 calc(var(--usage-mark) + 3px),
+    #000 0
+  );
+}
+[data-usage-dither-bar] > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--usage-level-opacity, 1);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 64%), #000 var(--usage-level));
+}
+[data-usage-dither-rest] {
+  background-image: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%);
+  background-size: var(--usage-rest-cell, 2px) var(--usage-rest-cell, 2px);
+  opacity: var(--usage-rest-opacity, 0.3);
+}
+[data-usage-dither-mark] {
+  position: absolute;
+  inset-block: var(--usage-mark-inset, -2px);
+  left: var(--usage-mark);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--foreground) 75%, transparent);
+}
+@media (forced-colors: active) {
+  [data-usage-dither-bar] > svg {
+    color: Highlight;
+    mask-image: none;
+  }
+  [data-usage-dither-bar] {
+    outline: 1px solid;
+  }
+  [data-usage-dither-rest] {
+    display: none;
+  }
+}

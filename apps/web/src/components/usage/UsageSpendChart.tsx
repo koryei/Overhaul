@@ -11,10 +11,12 @@ import {
   type ReactNode,
 } from "react";
 
+import type { DitherSeries } from "~/lib/ditherPlot";
+import { UsageDitherPlot } from "./UsageDitherPlot";
 import { PROVIDER_ORDER, PROVIDER_PRESENTATION } from "./usageProviders";
 
 // The daily chart the usage page has always had: one smooth area per provider, layered from zero,
-// in the provider's color, showing cost or tokens.
+// in the provider's color, showing cost or tokens. The areas are drawn in Better T3's squares.
 
 const VIEW_WIDTH = 960;
 const TICK_COUNT = 2;
@@ -103,6 +105,26 @@ export function curvePath(points: readonly Point[]): string {
   return path;
 }
 
+/** The same curve as `curvePath`, read as a height at any `x`. */
+export function curveAt(points: readonly Point[]): (x: number) => number {
+  const tangents = monotoneTangents(points);
+  const last = points.length - 1;
+  return (x) => {
+    if (last < 1) return points[0]?.y ?? 0;
+    const step = points[1]!.x - points[0]!.x;
+    const index = Math.min(last - 1, Math.max(0, Math.floor((x - points[0]!.x) / step)));
+    const from = points[index]!;
+    const to = points[index + 1]!;
+    const t = Math.min(1, Math.max(0, (x - from.x) / step));
+    const rest = 1 - t;
+    return (
+      from.y * (1 + 2 * t) * rest ** 2 +
+      to.y * (3 - 2 * t) * t ** 2 +
+      step * t * rest * ((tangents[index] ?? 0) * rest - (tangents[index + 1] ?? 0) * t)
+    );
+  };
+}
+
 function niceScale(peak: number, count: number, minStep: number) {
   if (peak <= 0) return { max: 0, ticks: [0] as readonly number[] };
   const rawStep = peak / count;
@@ -116,12 +138,6 @@ function niceScale(peak: number, count: number, minStep: number) {
   const ticks: number[] = [];
   for (let value = 0; value <= max + step * 1e-6; value += step) ticks.push(value);
   return { max, ticks: ticks as readonly number[] };
-}
-
-interface Series {
-  readonly provider: UsageProviderKind;
-  readonly line: string;
-  readonly area: string;
 }
 
 /** Areas for each provider over the periods, biggest first so smaller ones draw on top. */
@@ -144,20 +160,24 @@ export function spendSeries(
     scale.max === 0 ? height : height - (value / scale.max) * (height - PLOT_TOP);
   const series = providers
     .map((provider, slot) => {
-      const points = values[slot]!.map((value, index) => ({ x: index * stepX, y: toY(value) }));
-      const line =
-        points.length === 1
-          ? `M0,${points[0]!.y.toFixed(2)} L${VIEW_WIDTH},${points[0]!.y.toFixed(2)}`
-          : curvePath(points);
+      const own = values[slot]!;
+      const level = curveAt(
+        own.map((value, index) => ({ x: index, y: scale.max === 0 ? 0 : value / scale.max })),
+      );
       return {
-        provider,
-        total: values[slot]!.reduce((sum, value) => sum + value, 0),
-        line,
-        area: line === "" ? "" : `${line} L${VIEW_WIDTH},${height} L0,${height} Z`,
+        total: own.reduce((sum, value) => sum + value, 0),
+        drawn: {
+          key: provider,
+          color: PROVIDER_PRESENTATION[provider].color,
+          top: (x: number) =>
+            Math.max(0, level(x * (own.length - 1))) * ((height - PLOT_TOP) / height),
+        } satisfies DitherSeries,
       };
     })
-    .toSorted((left, right) => right.total - left.total);
-  return { series: series as readonly Series[], scale, stepX, toY };
+    .toSorted((left, right) => right.total - left.total)
+    .map(({ drawn }) => drawn);
+  const version = JSON.stringify([metric, providers, values]);
+  return { series, version, scale, stepX, toY };
 }
 
 type DrawnMeasure = ReturnType<typeof spendSeries> & {
@@ -165,9 +185,9 @@ type DrawnMeasure = ReturnType<typeof spendSeries> & {
   readonly format: (value: number) => string;
 };
 
-/** One measure's gridlines, areas and lines, drawn in the shared plot. */
+/** One measure's gridlines, over the areas in the shared plot. */
 function MeasureLayer({ drawn, shown }: { readonly drawn: DrawnMeasure; readonly shown: boolean }) {
-  const { series, scale, toY } = drawn;
+  const { scale, toY } = drawn;
   return (
     <g data-usage-measure-layer="" data-metric={drawn.metric} data-shown={shown ? "" : undefined}>
       {scale.ticks.map((tick) => (
@@ -178,25 +198,6 @@ function MeasureLayer({ drawn, shown }: { readonly drawn: DrawnMeasure; readonly
           x2={VIEW_WIDTH}
           y1={toY(tick)}
           y2={toY(tick)}
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-      {series.map(({ provider, area }) => (
-        <path
-          key={provider}
-          d={area}
-          fill={PROVIDER_PRESENTATION[provider].color}
-          fillOpacity={0.12}
-        />
-      ))}
-      {series.map(({ provider, line }) => (
-        <path
-          key={provider}
-          d={line}
-          fill="none"
-          stroke={PROVIDER_PRESENTATION[provider].color}
-          strokeWidth={1.75}
-          strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
       ))}
@@ -223,8 +224,8 @@ function MeasureTicks({ drawn, shown }: { readonly drawn: DrawnMeasure; readonly
 }
 
 /**
- * The period's cost or tokens as one chart. Both measures are drawn as layers, so switching
- * crossfades between them in place. Pointer hover or the arrow keys pick a period, which shows
+ * The period's cost or tokens as one chart. Switching moves the areas from one
+ * measure to the other in place. Pointer hover or the arrow keys pick a period, which shows
  * its card beside the cursor line.
  */
 export function UsageSpendChart({
@@ -296,6 +297,7 @@ export function UsageSpendChart({
     event.preventDefault();
     setActive(next);
   };
+  const drawn = measures.find((measure) => measure.metric === metric)!;
   const at = active === null ? 0 : count < 2 ? 0.5 : active / (count - 1);
   const stepX = measures[0]!.stepX;
   const activeX = active === null ? null : count < 2 ? VIEW_WIDTH / 2 : active * stepX;
@@ -326,6 +328,7 @@ export function UsageSpendChart({
           ))}
         </div>
         <div ref={plotRef} data-usage-plot="">
+          <UsageDitherPlot series={drawn.series} version={drawn.version} />
           <svg viewBox={`0 0 ${VIEW_WIDTH} ${PLOT_HEIGHT}`} preserveAspectRatio="none" aria-hidden>
             {measures.map((measure) => (
               <MeasureLayer

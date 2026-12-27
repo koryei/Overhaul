@@ -20,6 +20,7 @@ import { useId, useState } from "react";
 import { InfoIcon } from "~/classicIcons";
 import { mergeAnsweredUsage, type EnvironmentUsageStatus } from "../../state/usage";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { UsageMeter } from "../chat/UsageMeter";
 import { providerClients } from "../settings/providerDriverMeta";
 import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -331,8 +332,8 @@ function ShareCell({ share, color }: { readonly share: number; readonly color: s
   const locale = useLocale();
   return (
     <>
-      <span data-usage-row-bar="" aria-hidden>
-        <span style={{ width: `${Math.max(share * 100, 0.5)}%`, background: color }} />
+      <span data-usage-row-bar="" style={{ color }}>
+        <UsageMeter fill={Math.max(share * 100, 0.5)} />
       </span>
       <span data-usage-row-value="" data-usage-muted="">
         {formatPercent(share, 0, locale)}
