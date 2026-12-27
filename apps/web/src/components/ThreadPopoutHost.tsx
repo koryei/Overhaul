@@ -32,6 +32,7 @@ import {
   type ThreadPopout,
 } from "../threadPopoutStore";
 import type { ChatComposerHandle } from "./chat/ChatComposer";
+import { startReferenceDrag } from "./chat/referenceDrag";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "./ui/empty";
@@ -99,6 +100,7 @@ function startPopoutWindow(view: Window): () => void {
   };
   const stops = [
     startWorkspaceFocusIn(view.document),
+    startReferenceDrag(view.document),
     registerCommands(commands, { view }),
     // Capture phase, so the key also leaves widgets that swallow keys, such as the terminal.
     registerCommands(

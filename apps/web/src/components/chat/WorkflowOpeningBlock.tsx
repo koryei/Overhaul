@@ -14,6 +14,7 @@ import type {
   ProviderDriverKind,
   ProviderInstanceId,
   ServerProvider,
+  ThreadId,
 } from "@t3tools/contracts";
 import { ChevronRightIcon, WorkflowIcon } from "~/classicIcons";
 import { useState } from "react";
@@ -145,7 +146,13 @@ function WorkflowMemberRow(props: {
                 type="button"
                 aria-label={gt`Open ${{ title: member.title }}`}
                 aria-description={member.status}
-                {...trigger((intent) => props.onOpenThread(threadId, intent))}
+                {...trigger((intent) => props.onOpenThread(threadId, intent), {
+                  reference: {
+                    environmentId: props.environmentId,
+                    threadId: threadId as ThreadId,
+                    title: member.title,
+                  },
+                })}
                 className={cn(
                   className,
                   "cursor-pointer transition-colors hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",

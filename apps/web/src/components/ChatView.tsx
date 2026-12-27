@@ -4035,6 +4035,10 @@ export default function ChatView(props: ChatViewProps) {
     (files: Parameters<ChatComposerHandle["addDroppedFiles"]>[0]) =>
       composerRef.current?.addDroppedFiles(files),
   );
+  const addDroppedReferenceToComposer = useStableCallback(
+    (reference: Parameters<ChatComposerHandle["addDroppedReference"]>[0]) =>
+      composerRef.current?.addDroppedReference(reference),
+  );
   const addDroppedFoldersToComposer = useStableCallback(
     (folders: Parameters<ChatComposerHandle["addDroppedFolders"]>[0]) =>
       composerRef.current?.addDroppedFolders(folders),
@@ -4146,6 +4150,7 @@ export default function ChatView(props: ChatViewProps) {
     setDragActive: setIsWorkspaceFileDragActive,
     addFiles: addDroppedFilesToComposer,
     addFolders: addDroppedFoldersToComposer,
+    addReference: addDroppedReferenceToComposer,
   });
 
   // The details fragment's compiler cache depends on these values instead of the whole thread.

@@ -6,6 +6,7 @@ import { useGT } from "gt-react";
 import { createContext, use, type KeyboardEvent, type MouseEvent } from "react";
 
 import { contextMenuSourceOf } from "../contextMenuSource";
+import { type DraggedReference, referenceDragProps } from "../components/chat/referenceDrag";
 import { isMacPlatform } from "../lib/utils";
 import { readLocalApi } from "../localApi";
 
@@ -15,19 +16,35 @@ import { readLocalApi } from "../localApi";
  */
 export const SideThreadsOpenContext = createContext(true);
 
+type SideThreadTriggerProps = Partial<ReturnType<typeof referenceDragProps>> & {
+  readonly onClick?: (event: MouseEvent) => void;
+  readonly onMouseDown?: (event: MouseEvent) => void;
+  readonly onAuxClick?: (event: MouseEvent) => void;
+  readonly onKeyDown?: (event: KeyboardEvent) => void;
+  readonly onContextMenu?: (event: MouseEvent) => void;
+};
+
 /**
- * The handlers every row, card and chip that opens a subagent, a side chat or a linked thread
- * shares: click and Enter open it where the setting says, the modifier or a middle click in the
- * other place, and the context menu names both. Pass `panel: false` where no panel can show it.
- * Where threads cannot be opened (`SideThreadsOpenContext`) it gives no handlers at all.
+ * Opens a subagent, side chat or linked thread the same way everywhere, or nowhere under a false
+ * `SideThreadsOpenContext`. Pass `panel: false` where no panel can show it, and `reference` to let
+ * it be dragged into a message.
  */
 export function useSideThreadTrigger() {
   const gt = useGT();
   const canOpen = use(SideThreadsOpenContext);
-  return (open: (intent: SideThreadOpenIntent) => void, options?: { readonly panel?: boolean }) => {
+  return (
+    open: (intent: SideThreadOpenIntent) => void,
+    options?: {
+      readonly panel?: boolean;
+      readonly reference?: Omit<Extract<DraggedReference, { type: "thread" }>, "type">;
+    },
+  ): SideThreadTriggerProps => {
     if (!canOpen) return {};
     const mac = isMacPlatform(navigator.platform);
     return {
+      ...(options?.reference === undefined
+        ? {}
+        : referenceDragProps({ type: "thread", ...options.reference })),
       onClick: (event: MouseEvent) => open(sideThreadOpenIntentOf(event, mac)),
       // Middle button: keeps the browser's autoscroll from starting under the click.
       onMouseDown: (event: MouseEvent) => {
