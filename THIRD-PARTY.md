@@ -26,9 +26,9 @@ The MIT license covers T3 Code's source code, not its brand. T3 Code, T3 Connect
 
 **Libraries.** Each build carries the licenses of the libraries inside it, in `third-party-licenses.json` and `pierre-icons-LICENSE.txt` in the build folder.
 
-**Geist Mono** (https://github.com/vercel/geist-font), SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors. It draws the letters Paper Mono does not have, such as Cyrillic.
+**Geist Mono** (https://github.com/vercel/geist-font), SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors. It draws the letters M PLUS Code does not have, such as Cyrillic.
 
-**Paper Mono** (https://github.com/paper-design/paper-mono), SIL Open Font License 1.1, Copyright 2025 The Paper-Mono.Git Project Authors. It is the default font of the app.
+**M PLUS Code Latin** (https://github.com/coz-m/MPLUS_FONTS), SIL Open Font License 1.1, Copyright 2021 The M+ FONTS Project Authors. It is the default font of the app.
 
 **img-fx** (https://github.com/Jakubantalik/img-fx), MIT license, Copyright (c) 2026 Jakub Antalik. It draws the squares over a picture that is still on its way, with **three** (https://github.com/mrdoob/three.js), MIT license.
 

@@ -63,7 +63,7 @@ new, leave what only restyles refurnish.
 | Limit cards, dithered bars and Usage chart | Taken on 2026-12-26 at the user's request, over refurnish's meters |
 | New Settings, status pill                  | Left out: they replace refurnish's versions                        |
 | Dot marks, image mosaic                    | Taken on 2026-12-27 at the user's request                          |
-| Geist Mono as the default font             | Taken on 2026-12-27, then replaced by Paper Mono the same day      |
+| Geist Mono as the default font             | Taken on 2026-12-27, then replaced by the narrower M PLUS Code     |
 | Signed builds and automatic updates        | Left out: Overhaul promises that nothing updates by itself         |
 
 The sidebar follows Better T3's redesign, with these differences:

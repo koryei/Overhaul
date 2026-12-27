@@ -31,7 +31,7 @@
     "@effect/atom-react": "catalog:",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/paper-mono": "^5.2.1",
+    "@fontsource-variable/m-plus-code-latin": "^5.3.1",
     "@legendapp/list": "catalog:",
     "@noble/ciphers": "2.4.0",
     "@noble/hashes": "catalog:",
