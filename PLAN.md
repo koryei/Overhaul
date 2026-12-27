@@ -50,18 +50,19 @@ Better T3 is a separate redesign on a newer T3 Code (0.1.18), so it is not merge
 are cherry-picked, which keeps its author on the commits. The rule: take what lets you do something
 new, leave what only restyles refurnish.
 
-| Better T3 feature                                | Choice                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------ |
-| Comment on a region                              | Taken, with Overhaul's own comment form                      |
-| Drag anything into a message                     | Taken; dropping on a captain still hands the thread over     |
-| Ask in main thread, closed-sidebar count         | Taken                                                        |
-| Question before a long recording is lost         | Taken, and also asked for a recording that runs off screen   |
-| Usage date range                                 | Taken, in refurnish's Usage page                             |
-| Horizon and Horizon Planet                       | Taken as themes to pick. The default look stays              |
-| GitHub contribution calendar                     | Left out: it needs a background service and the `gh` sign-in |
-| New Settings, sidebar, status pill, Usage charts | Left out: they replace refurnish's versions                  |
-| Dot marks, image mosaic, dithering               | Left out: a different visual language from refurnish's       |
-| Signed builds and automatic updates              | Left out: Overhaul promises that nothing updates by itself   |
+| Better T3 feature                          | Choice                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| Comment on a region                        | Taken, with Overhaul's own comment form                            |
+| Drag anything into a message               | Taken; dropping on a captain still hands the thread over           |
+| Ask in main thread, closed-sidebar count   | Taken                                                              |
+| Question before a long recording is lost   | Taken, and also asked for a recording that runs off screen         |
+| Usage date range                           | Taken, in refurnish's Usage page                                   |
+| Horizon and Horizon Planet                 | Taken as themes to pick. The default look stays                    |
+| GitHub contribution calendar               | Left out: it needs a background service and the `gh` sign-in       |
+| Limit cards, dithered bars and Usage chart | Taken on 2026-12-26 at the user's request, over refurnish's meters |
+| New Settings, sidebar, status pill         | Left out: they replace refurnish's versions                        |
+| Dot marks, image mosaic                    | Left out: a different visual language from refurnish's             |
+| Signed builds and automatic updates        | Left out: Overhaul promises that nothing updates by itself         |
 
 ## Batches
 

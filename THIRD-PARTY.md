@@ -13,7 +13,7 @@
 - "Ask in main thread" for text selected in a side chat
 - the count on the button of a closed sidebar
 - the question before a long voice recording is thrown away
-- the date range picker on the Usage page
+- the look of the Usage page (the limit cards, the bars and the chart of small squares) and its date range picker
 - reloading the thread list after a new build
 - the Horizon and Horizon Planet themes and their picture, in [`theme`](theme)
 

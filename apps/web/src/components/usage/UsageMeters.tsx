@@ -1,9 +1,11 @@
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   CHATGPT_USAGE_URL,
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectLimitPools,
+  displayLimitWindows,
   paceRemainingPercent,
   remainingPercent,
   sortUsageWindows,
@@ -22,7 +24,6 @@ import {
   formatResetsIn,
   resetCreditChoices,
 } from "@t3tools/shared/usageLimitsCopy";
-import * as Schema from "effect/Schema";
 import { T, useGT, useMessages } from "gt-react";
 import {
   createContext,
@@ -31,45 +32,32 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FocusEvent,
-  type MouseEvent,
   type RefObject,
 } from "react";
 
 import { ExternalLinkIcon, RotateCcwIcon } from "~/classicIcons";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ensureLocalApi } from "../../localApi";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { limitReading, limitResetsAt } from "../chat/ThreadDetailsUsage.logic";
+import { UsageMeter } from "../chat/UsageMeter";
+import { limitReading } from "../chat/ThreadDetailsUsage.logic";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
 import { Button } from "../ui/button";
-import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuPopup } from "../ui/menu";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { ResetCreditDialog, useResetCredit } from "./UsageLimits";
-import {
-  accountTag,
-  meterRows,
-  meterSegments,
-  paceTickPercent,
-  type MeterRow,
-  type MeterSegment,
-} from "./meterReadings";
+import { barColor, PaceIcon, ResetCreditDialog, useResetCredit } from "./UsageLimits";
+import { accountTag, meterSegments, paceMarkPercent, type MeterSegment } from "./meterReadings";
 
 // A segment narrower than this drops its inline tag and percent; the card still has them.
 const SEGMENT_LABEL_MIN_WIDTH = 72;
+// Room for the reset time beside the name and percent of one of several accounts.
+const SEGMENT_RESET_MIN_WIDTH = 190;
 const SEGMENT_GAP = 3;
-
-// The limits kept in view under a provider's meter, picked in its context menu.
-const SHOWN_LIMITS_KEY = "classic:usage:shown-limits";
-const ShownLimits = Schema.Array(Schema.String);
-const NO_SHOWN_LIMITS: readonly string[] = [];
 
 type ExternalUsageLink = ReturnType<typeof collectExternalUsageLinks>[number];
 
@@ -88,8 +76,8 @@ function driverLabel(driver: LimitAccount["driver"]) {
 }
 
 /**
- * Limits as meters: one row per provider, however many accounts it has. The meter is the
- * provider's pooled reading of its binding window; its segments are the accounts.
+ * Limits as Better T3 draws them: a block per provider, with a card for each limit it reports.
+ * A card's bar has one segment per account, however many the provider has.
  */
 export function UsageMeters({
   presentations,
@@ -103,18 +91,19 @@ export function UsageMeters({
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   const m = useMessages();
-  const [expanded, setExpanded] = useState<string | null>(null);
   const [cardHandle] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const cardActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
-  const rows = meterRows(pools, now, showUsed);
+  const providers = pools.filter((pool) => displayLimitWindows(pool).length > 0);
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
   const links = collectExternalUsageLinks(presentations, m);
-  const unplacedLinks = links.filter((link) => !rows.some((row) => row.key === link.driver));
-  const chatGptOnCodexRow = showChatGptSharing && rows.some((row) => row.key === "codex");
+  const unplacedLinks = links.filter(
+    (link) => !providers.some((pool) => pool.driver === link.driver),
+  );
+  const chatGptOnCodexRow = showChatGptSharing && providers.some((pool) => pool.driver === "codex");
 
-  if (rows.length === 0 && quotaSources.length === 0 && links.length === 0) {
+  if (providers.length === 0 && quotaSources.length === 0 && links.length === 0) {
     return (
       <div data-usage-meters="">
         {notices.length > 0 ? (
@@ -136,16 +125,13 @@ export function UsageMeters({
   return (
     <div data-usage-meters="">
       <SegmentCardContext value={cardHandle}>
-        {rows.map((row, index) => (
-          <MeterRowView
-            key={row.key}
-            row={row}
+        {providers.map((pool) => (
+          <ProviderLimits
+            key={pool.driver}
+            pool={pool}
             now={now}
-            index={index}
-            open={expanded === row.key}
-            onToggle={() => setExpanded((current) => (current === row.key ? null : row.key))}
-            links={links.filter((link) => link.driver === row.key)}
-            showChatGptSharing={chatGptOnCodexRow && row.key === "codex"}
+            links={links.filter((link) => link.driver === pool.driver)}
+            showChatGptSharing={chatGptOnCodexRow && pool.driver === "codex"}
           />
         ))}
       </SegmentCardContext>
@@ -211,178 +197,100 @@ function ChatGptSharingLine() {
   );
 }
 
-function windowLabel(pool: LimitPool, window: LimitPoolWindow, m: ReturnType<typeof useMessages>) {
-  return pool.driver === "cursor"
-    ? (cursorUsageWindowDetails(window.id, pool, m)?.label ?? window.label)
-    : window.label;
-}
-
-function MeterRowView({
-  row,
+function ProviderLimits({
+  pool,
   now,
-  index,
-  open,
-  onToggle,
   links,
   showChatGptSharing,
 }: {
-  readonly row: MeterRow;
+  readonly pool: LimitPool;
   readonly now: number;
-  readonly index: number;
-  readonly open: boolean;
-  readonly onToggle: () => void;
   readonly links: readonly ExternalUsageLink[];
   readonly showChatGptSharing: boolean;
+}) {
+  const m = useMessages();
+  const label = driverLabel(pool.driver);
+  return (
+    <section data-usage-provider="" aria-label={label}>
+      <header>
+        <ProviderInstanceIcon
+          driverKind={pool.driver}
+          displayName={label}
+          indicatorBackground="var(--background)"
+          className="size-5"
+          iconClassName="size-4"
+        />
+        <h2>{label}</h2>
+        <span data-usage-provider-actions="">
+          {links.map((link) => (
+            <ManageUsageButton key={link.url} link={link} />
+          ))}
+          {showChatGptSharing ? <ChatGptUsageButton size="xs" /> : null}
+        </span>
+      </header>
+      {displayLimitWindows(pool).map((window) => {
+        const details =
+          pool.driver === "cursor" ? cursorUsageWindowDetails(window.id, pool, m) : undefined;
+        return (
+          <LimitCard
+            key={`${window.kind}:${window.id}`}
+            pool={pool}
+            window={window}
+            label={details?.label ?? window.label}
+            now={now}
+          />
+        );
+      })}
+    </section>
+  );
+}
+
+/** One limit: its name, how much is left, whether that lasts, and the bar. */
+function LimitCard({
+  pool,
+  window,
+  label,
+  now,
+}: {
+  readonly pool: LimitPool;
+  readonly window: LimitPoolWindow;
+  readonly label: string;
+  readonly now: number;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   const m = useMessages();
-  const detailId = useId();
-  const { reading, pool, binding } = row;
-  const label = driverLabel(pool.driver);
-  const resetsAt = limitResetsAt(reading);
-  const resetMs = resetsAt === undefined ? null : Date.parse(resetsAt) - now;
-  const resetText =
-    resetMs === null || !Number.isFinite(resetMs)
-      ? null
-      : resetMs <= 0
-        ? gt({ context: "a usage window resets" })`now`
-        : formatDuration(resetMs, m);
-  const tick = paceTickPercent(reading, showUsed);
-  const bindingLabel = windowLabel(pool, binding, m);
-  const otherWindows = row.windows.filter((window) => window !== binding);
-  const [shownLimits, setShownLimits] = useLocalStorage(
-    SHOWN_LIMITS_KEY,
-    NO_SHOWN_LIMITS,
-    ShownLimits,
-  );
-  const limitKey = (window: LimitPoolWindow) => `${pool.driver}:${window.kind}:${window.id}`;
-  const lines = open
-    ? otherWindows
-    : otherWindows.filter((window) => shownLimits.includes(limitKey(window)));
-  const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const onContextMenu = (event: MouseEvent<HTMLDivElement>) => {
-    // React bubbles events from the portaled menu here; only the row's own DOM counts.
-    if (otherWindows.length === 0 || !event.currentTarget.contains(event.target as Node)) return;
-    event.preventDefault();
-    const bounds = event.currentTarget.getBoundingClientRect();
-    // The keyboard menu key reports no pointer position.
-    setMenuPoint(
-      event.clientX === 0 && event.clientY === 0
-        ? { x: bounds.left, y: bounds.bottom }
-        : { x: event.clientX, y: event.clientY },
-    );
-    setMenuOpen(true);
-  };
+  const reading = limitReading(window, now, showUsed);
+  const refill = window.columns.length > 1 ? reading.next : null;
   return (
-    <div
-      data-usage-meter-row=""
-      data-open={open ? "" : undefined}
-      style={{ "--usage-row": index } as CSSProperties}
-      onContextMenu={onContextMenu}
-    >
-      <button
-        type="button"
-        data-usage-meter-head=""
-        aria-expanded={open}
-        aria-controls={open ? detailId : undefined}
-        onClick={onToggle}
-      >
-        <span data-usage-meter-name="">
-          <ProviderInstanceIcon
-            driverKind={pool.driver}
-            displayName={label}
-            indicatorBackground="var(--background)"
-            className="size-4"
-            iconClassName="size-3.5"
-          />
-          <span>{label}</span>
-        </span>
-        <span data-usage-meter-figure="" data-usage-tone={reading.tone ?? undefined}>
-          {reading.displayed}%
-          <small>
+    <div data-usage-limit="">
+      <div data-usage-limit-head="">
+        <h3>{label}</h3>
+        <p>
+          <span data-usage-limit-figure="" data-usage-tone={reading.tone ?? undefined}>
+            {reading.displayed}%
+          </span>
+          <span data-usage-muted="">
             {showUsed ? (
               <T context="consumed usage percentage">used</T>
             ) : (
               <T context="remaining usage percentage">left</T>
             )}
-          </small>
-        </span>
-      </button>
-      <SegmentedMeter row={row} tick={tick} now={now} />
-      <div data-usage-meter-reset="">
-        {resetText ? (
-          <span
-            data-usage-meter-reset-time=""
-            aria-label={gt`Resets in ${{ duration: resetText }}`}
-          >
-            <RotateCcwIcon aria-hidden />
-            {resetText}
+          </span>
+          {reading.pace ? <PaceIcon pace={reading.pace} /> : null}
+        </p>
+        {refill ? (
+          <span data-usage-limit-refill="">
+            {gt`+${{ percent: refill.restoresPercent }}% in ${{ duration: formatDuration(refill.at - now, m) }}`}
           </span>
         ) : null}
-        <span data-usage-muted="">{bindingLabel}</span>
       </div>
-      {open || lines.length > 0 ? (
-        <div id={detailId} data-usage-meter-detail="">
-          {lines.map((window) => (
-            <WindowLine key={`${window.kind}:${window.id}`} pool={pool} window={window} now={now} />
-          ))}
-          {open && (links.length > 0 || showChatGptSharing) ? (
-            <div data-usage-meter-actions="">
-              {links.map((link) => (
-                <ManageUsageButton key={link.url} link={link} />
-              ))}
-              {showChatGptSharing ? <ChatGptUsageButton size="xs" /> : null}
-            </div>
-          ) : null}
-          {otherWindows.length === 0 && links.length === 0 && !showChatGptSharing ? (
-            <p data-usage-muted-line="">
-              <T>No other windows</T>
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-        <MenuPopup
-          align="start"
-          sideOffset={0}
-          anchor={
-            menuPoint
-              ? { getBoundingClientRect: () => new DOMRect(menuPoint.x, menuPoint.y, 0, 0) }
-              : null
-          }
-        >
-          <MenuGroup>
-            <MenuGroupLabel>
-              <T>Also show</T>
-            </MenuGroupLabel>
-            {otherWindows.map((window) => {
-              const key = limitKey(window);
-              return (
-                <MenuCheckboxItem
-                  key={key}
-                  checked={shownLimits.includes(key)}
-                  onCheckedChange={(checked) =>
-                    setShownLimits((current) => [
-                      ...current.filter((entry) => entry !== key),
-                      ...(checked ? [key] : []),
-                    ])
-                  }
-                >
-                  {windowLabel(pool, window, m)}
-                </MenuCheckboxItem>
-              );
-            })}
-          </MenuGroup>
-        </MenuPopup>
-      </Menu>
+      <LimitBar pool={pool} window={window} now={now} />
     </div>
   );
 }
 
-/** Another window of the provider: the same meter, small, with its own reading. */
-function WindowLine({
+function LimitBar({
   pool,
   window,
   now,
@@ -392,92 +300,39 @@ function WindowLine({
   readonly now: number;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const gt = useGT();
-  const m = useMessages();
-  const reading = limitReading(window, now, showUsed);
-  const segments = meterSegments(window, showUsed);
-  const resetsAt = limitResetsAt(reading);
-  const resetMs = resetsAt === undefined ? null : Date.parse(resetsAt) - now;
-  const tick = paceTickPercent(reading, showUsed);
-  return (
-    <div data-usage-window-line="">
-      <span data-usage-window-name="">
-        <span>{windowLabel(pool, window, m)}</span>
-        <span data-usage-muted="">
-          {resetMs === null || !Number.isFinite(resetMs)
-            ? ""
-            : resetMs <= 0
-              ? gt({ context: "a usage window resets" })`now`
-              : formatDuration(resetMs, m)}
-        </span>
-      </span>
-      <span data-usage-window-meter="" aria-hidden>
-        {segments.map((segment) => (
-          <span key={segment.key} data-usage-segment-static="">
-            <span
-              data-usage-fill=""
-              data-usage-tone={segment.tone ?? undefined}
-              style={{ width: `${segment.displayed}%` }}
-            />
-          </span>
-        ))}
-        {tick !== null ? <span data-usage-pace="" style={{ left: `${tick}%` }} /> : null}
-      </span>
-      <span data-usage-window-figure="" data-usage-tone={reading.tone ?? undefined}>
-        {showUsed
-          ? gt`${{ used: reading.displayed }}% used`
-          : gt`${{ remaining: reading.displayed }}% left`}
-      </span>
-    </div>
-  );
-}
-
-function SegmentedMeter({
-  row,
-  tick,
-  now,
-}: {
-  readonly row: MeterRow;
-  readonly tick: number | null;
-  readonly now: number;
-}) {
-  const [meter, setMeter] = useState<HTMLDivElement | null>(null);
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the meter so narrow segments drop their inline label
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the bar so narrow segments drop their inline label
   useLayoutEffect(() => {
-    if (!meter) return;
-    const measure = () => setWidth(meter.getBoundingClientRect().width);
+    if (!bar) return;
+    const measure = () => setWidth(bar.getBoundingClientRect().width);
     measure();
-    return observeResize(meter, measure);
-  }, [meter]);
-  const count = row.segments.length;
+    return observeResize(bar, measure);
+  }, [bar]);
+  const segments = meterSegments(window, showUsed);
+  const count = segments.length;
   const segmentWidth = count === 0 ? 0 : (width - SEGMENT_GAP * (count - 1)) / count;
-  // A single account's segment would repeat the row's number.
-  const showLabels = count > 1 && segmentWidth >= SEGMENT_LABEL_MIN_WIDTH;
+  // A single account's segment would repeat the card's number.
+  const showName = count > 1 && segmentWidth >= SEGMENT_LABEL_MIN_WIDTH;
+  const showReset =
+    segmentWidth >= (count > 1 ? SEGMENT_RESET_MIN_WIDTH : 2 * SEGMENT_LABEL_MIN_WIDTH);
   return (
-    <div ref={setMeter} data-usage-meter="">
-      {row.segments.map((segment) =>
-        segment.account.redeem ? (
-          <RedeemableSegment
-            key={segment.key}
-            segment={segment}
-            pool={row.binding}
-            redeemAt={segment.account.redeem}
-            showLabel={showLabels}
-            now={now}
-          />
+    <div ref={setBar} data-usage-limit-bar="">
+      {segments.map((segment) => {
+        const props = {
+          segment,
+          pool: window,
+          color: normalizeProviderAccentColor(segment.account.accentColor) ?? barColor(pool.driver),
+          showName,
+          showReset,
+          now,
+        };
+        return segment.account.redeem ? (
+          <RedeemableSegment key={segment.key} redeemAt={segment.account.redeem} {...props} />
         ) : (
-          <SegmentButton
-            key={segment.key}
-            segment={segment}
-            pool={row.binding}
-            redeem={null}
-            showLabel={showLabels}
-            now={now}
-          />
-        ),
-      )}
-      {tick !== null ? <span data-usage-pace="" style={{ left: `${tick}%` }} /> : null}
+          <SegmentButton key={segment.key} redeem={null} {...props} />
+        );
+      })}
     </div>
   );
 }
@@ -515,13 +370,17 @@ function SegmentButton({
   segment,
   pool,
   redeem,
-  showLabel,
+  color,
+  showName,
+  showReset,
   now,
 }: {
   readonly segment: MeterSegment;
   readonly pool: LimitPoolWindow;
   readonly redeem: ReturnType<typeof useResetCredit> | null;
-  readonly showLabel: boolean;
+  readonly color: string;
+  readonly showName: boolean;
+  readonly showReset: boolean;
   readonly now: number;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
@@ -545,6 +404,8 @@ function SegmentButton({
         .join(", ")
     : gt`${{ name }}: $0 cap`;
   const payload: SegmentPayload = { segment, pool, redeem };
+  const mark = window ? paceMarkPercent(window, now, showUsed) : null;
+  const resetMs = window?.resetsAt ? Date.parse(window.resetsAt) - now : Number.NaN;
   // Keyboard focus shows the card as hover does, without moving focus into it.
   const onFocus = (event: FocusEvent<HTMLButtonElement>) => {
     if (handle && event.currentTarget.matches(":focus-visible")) handle.open(triggerId);
@@ -577,18 +438,29 @@ function SegmentButton({
         />
       }
     >
-      <span
-        aria-hidden
-        data-usage-fill=""
-        data-usage-tone={segment.tone ?? undefined}
-        style={{ width: `${segment.displayed}%` }}
-      />
-      {showLabel ? (
-        <span aria-hidden data-usage-segment-label="">
-          {segment.tag ? <span data-usage-tag="">{segment.tag}</span> : null}
-          {window ? `${segment.displayed}%` : gt`$0 cap`}
+      {window ? (
+        <span data-usage-segment-level="" style={{ color }}>
+          <UsageMeter fill={segment.displayed} mark={mark} />
         </span>
       ) : null}
+      <span aria-hidden data-usage-segment-label="">
+        {showName || window === null ? (
+          <span data-usage-segment-chip="">
+            {showName && segment.tag ? <span data-usage-segment-tag="">{segment.tag}</span> : null}
+            <span>{window ? `${segment.displayed}%` : gt`$0 cap`}</span>
+          </span>
+        ) : null}
+        {showReset && resetMs > 0 ? (
+          // One account's chip keeps to the half its pace line is not in.
+          <span
+            data-usage-segment-chip=""
+            data-side={!showName && mark !== null && mark > 50 ? "start" : "end"}
+          >
+            <RotateCcwIcon />
+            {formatDuration(resetMs, m)}
+          </span>
+        ) : null}
+      </span>
     </PopoverTrigger>
   );
 }

@@ -79,8 +79,8 @@ it("says what each agent's access reads and saves only the agents left on", asyn
   ]);
 });
 
-// Limits as meters, with hub accounts standing in for real logins: one row per provider however
-// many accounts it pools, the picker's 20% and 10% thresholds, a card per segment.
+// Limits as cards, with hub accounts standing in for real logins: one card per limit however many
+// accounts it pools, the picker's 20% and 10% thresholds, a popup per segment.
 const NOW = Date.parse("2026-12-16T12:00:00.000Z");
 const hours = (count: number) => new Date(NOW + count * 3_600_000).toISOString();
 const weekly = (left: number, resetHours: number) => ({
@@ -309,35 +309,36 @@ async function renderUsage(providers: Record<string, readonly Account[]>) {
   );
 }
 
-it("draws four accounts as one meter per provider with the picker's thresholds", async () => {
+it("draws four accounts as one card per limit with the picker's thresholds", async () => {
   await using screen = await renderUsage(FOUR_ACCOUNTS);
-  const rows = screen.container.querySelectorAll("[data-usage-meter-row]");
-  expect(rows).toHaveLength(3);
-  expect(screen.container.querySelectorAll("[data-usage-meter] [data-usage-segment]")).toHaveLength(
-    4,
-  );
-  const figure = (index: number) => rows[index]!.querySelector("[data-usage-meter-figure]")!;
+  const cards = screen.container.querySelectorAll("[data-usage-limit]");
+  // Three providers with a session and a weekly limit each.
+  expect(screen.container.querySelectorAll("[data-usage-provider]")).toHaveLength(3);
+  expect(cards).toHaveLength(6);
+  expect(screen.container.querySelectorAll("[data-usage-segment]")).toHaveLength(8);
+  const [codex, claude, gemini] = [cards[1]!, cards[3]!, cards[5]!];
+  const figure = (card: Element) => card.querySelector("[data-usage-limit-figure]")!;
   // Codex is out. Claude has half left with three quarters of the week to go, so it is ahead of
   // pace, which the picker warns about too. Gemini pools 0% and 19% to 10%, the error threshold.
-  expect(figure(0).textContent).toContain("0%");
-  expect(figure(0).getAttribute("data-usage-tone")).toBe("error");
-  expect(figure(1).textContent).toContain("50%");
-  expect(figure(1).getAttribute("data-usage-tone")).toBe("warning");
-  expect(figure(2).textContent).toContain("10%");
-  expect(figure(2).getAttribute("data-usage-tone")).toBe("error");
+  expect(figure(codex).textContent).toContain("0%");
+  expect(figure(codex).getAttribute("data-usage-tone")).toBe("error");
+  expect(figure(claude).textContent).toContain("50%");
+  expect(figure(claude).getAttribute("data-usage-tone")).toBe("warning");
+  expect(figure(gemini).textContent).toContain("10%");
+  expect(figure(gemini).getAttribute("data-usage-tone")).toBe("error");
   // Two accounts on one provider each keep their own tag and percent inline.
   await expect.element(screen.getByText("AE").first()).toBeVisible();
-  expect(rows[2]!.querySelectorAll("[data-usage-segment-label]")).toHaveLength(2);
-  // A single account repeats the row's number, so its segment carries no label.
-  expect(rows[1]!.querySelectorAll("[data-usage-segment-label]")).toHaveLength(0);
-  expect(rows[1]!.querySelector("[data-usage-pace]")).not.toBeNull();
+  expect(gemini.querySelectorAll("[data-usage-segment-tag]")).toHaveLength(2);
+  // A single account repeats the card's number, so its segment only says when it resets.
+  expect(claude.querySelectorAll("[data-usage-segment-tag]")).toHaveLength(0);
+  expect(claude.querySelector("[data-usage-segment-chip]")?.textContent).toBe("5d 4h");
+  expect(claude.querySelector("[data-usage-dither-mark]")).not.toBeNull();
 
   await screen.getByRole("button", { name: /^AE: 19% left/ }).hover();
   const card = page.getByText("Even pace");
   await expect.element(card).toBeVisible();
 
-  // Under the meters: the period's three numbers, one daily chart (one area and line per
-  // provider) and a row per provider plus every provider together.
+  // Under the limits: the period's three numbers, one daily chart and a row per provider plus every provider together.
   const spend = screen.container.querySelector("[data-usage-spend]")!;
   expect(spend.querySelectorAll("[data-usage-stat]")).toHaveLength(3);
   await expect.element(screen.getByText("$412.80").first()).toBeVisible();
@@ -348,9 +349,13 @@ it("draws four accounts as one meter per provider with the picker's thresholds",
   const shownLayer = () =>
     plot.querySelector("[data-usage-measure-layer][data-shown]")?.getAttribute("data-metric");
   expect(shownLayer()).toBe("cost");
-  expect(
-    plot.querySelector("[data-usage-measure-layer][data-shown]")!.querySelectorAll("path"),
-  ).toHaveLength(6);
+  const canvas = plot.querySelector("canvas")!;
+  const painted = () =>
+    canvas
+      .getContext("2d")!
+      .getImageData(0, 0, canvas.width, canvas.height)
+      .data.some((value) => value > 0);
+  await vi.waitFor(() => expect(painted()).toBe(true));
   expect(spend.querySelectorAll("[data-usage-chart-axis] > span")).toHaveLength(3);
   expect(spend.querySelectorAll("[data-usage-row]")).toHaveLength(4);
   expect(chart.querySelectorAll('[role="option"]')).toHaveLength(30);
@@ -402,28 +407,13 @@ it("draws four accounts as one meter per provider with the picker's thresholds",
   );
 });
 
-it("keeps twelve accounts on three rows and opens one provider's windows at a time", async () => {
+it("keeps twelve accounts in one bar per limit and opens one provider's spend at a time", async () => {
   await using screen = await renderUsage(TWELVE_ACCOUNTS);
-  expect(screen.container.querySelectorAll("[data-usage-meter-row]")).toHaveLength(3);
-  expect(screen.container.querySelectorAll("[data-usage-meter] [data-usage-segment]")).toHaveLength(
-    12,
-  );
+  expect(screen.container.querySelectorAll("[data-usage-limit]")).toHaveLength(6);
+  expect(screen.container.querySelectorAll("[data-usage-segment]")).toHaveLength(24);
   for (const name of ["Codex", "Claude", "Antigravity"]) {
-    const head = screen.getByRole("button", { name: new RegExp(name) }).first();
-    await expect.element(head).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name }).first()).toBeVisible();
   }
-  const heads = screen.container.querySelectorAll<HTMLButtonElement>("[data-usage-meter-head]");
-  heads[0]!.click();
-  await vi.waitFor(() =>
-    expect(screen.container.querySelectorAll("[data-usage-meter-detail]")).toHaveLength(1),
-  );
-  expect(screen.container.querySelector("[data-usage-window-line]")?.textContent).toContain(
-    "Session",
-  );
-  heads[1]!.click();
-  await vi.waitFor(() => expect(heads[1]!.getAttribute("aria-expanded")).toBe("true"));
-  expect(heads[0]!.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.container.querySelectorAll("[data-usage-meter-detail]")).toHaveLength(1);
 
   // A provider row opens in place to its share bars and models, one provider at a time.
   const rows = screen.container.querySelectorAll<HTMLButtonElement>("[data-usage-row-name]");

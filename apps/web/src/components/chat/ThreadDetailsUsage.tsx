@@ -5,7 +5,11 @@ import {
   type ServerProvider,
   type UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
-import { type LimitPace, type LimitPoolMember } from "@t3tools/shared/usageLimits";
+import {
+  usageLimitDisplayPercent,
+  type LimitPace,
+  type LimitPoolMember,
+} from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
@@ -17,7 +21,6 @@ import {
   ClockIcon,
   GaugeIcon,
   Minimize2Icon,
-  RotateCcwIcon,
   TrendingUpIcon,
   type LucideIcon,
 } from "~/classicIcons";
@@ -36,6 +39,7 @@ import { providerClients } from "../settings/providerDriverMeta";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { UsageMeter } from "./UsageMeter";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { AccountChip, accountInitials } from "../usage/UsageLimitsPooled";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
@@ -49,7 +53,6 @@ import {
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   limitReading,
-  limitTone,
   poolSources,
   resolveThreadDetailsLimits,
   resolveThreadHttpQuotas,
@@ -648,7 +651,7 @@ function LimitRow({
   const gt = useGT();
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const { window, pool, left, displayed, pace, timeLeft, next, ahead } = reading;
+  const { window, pool, left, displayed, pace, timeLeft, next, ahead, tone } = reading;
   const accounts = pool?.members.length ?? 1;
   const from = member ? poolSources({ members: [member] }) : pool && poolSources(pool);
   const name = member?.account.displayName ?? member?.account.email;
@@ -717,27 +720,24 @@ function LimitRow({
             <span className="truncate">{name}</span>
           ) : null}
         </span>
-        {reset && !member && accounts === 1 && window.label.length <= 9 ? (
-          <span
-            aria-hidden
-            className="hidden shrink-0 items-center gap-1 text-2xs whitespace-nowrap text-muted-foreground/80 tabular-nums @min-[16rem]/limit:inline-flex"
-          >
-            <RotateCcwIcon className="size-2.5" />
-            {reset.duration}
-          </span>
-        ) : null}
-        <span className="ms-auto inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums">
-          {ahead ? (
-            <TrendingUpIcon className="size-3 self-center text-warning-foreground" aria-hidden />
-          ) : null}
-          <span className={cn("font-medium", limitValueColor(limitTone(left, false)))}>
-            {displayed}%
-          </span>
-          <span className="text-muted-foreground lowercase">
-            {showUsed
-              ? gt({ context: "consumed usage" })`Used`
-              : gt({ context: "remaining usage" })`Left`}
-          </span>
+        <span
+          className={cn(
+            "relative ms-auto h-1.5 max-w-28 min-w-8 flex-1 rounded-full",
+            tone === "error"
+              ? "text-error"
+              : tone === "warning"
+                ? "text-warning"
+                : "text-foreground/85",
+          )}
+        >
+          <UsageMeter
+            fill={displayed}
+            mark={timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed)}
+          />
+        </span>
+        <span className="inline-flex min-w-12 shrink-0 items-center justify-end gap-1 whitespace-nowrap tabular-nums">
+          {ahead ? <TrendingUpIcon className="size-3 text-warning-foreground" aria-hidden /> : null}
+          <span className={cn("font-medium", limitValueColor(tone))}>{displayed}%</span>
         </span>
       </TooltipTrigger>
       <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
@@ -816,32 +816,18 @@ export function UsageRow({
         {showBar && fill !== null ? (
           // A thin capacity hint next to the value; it drops out before it would squeeze the label.
           <span
-            aria-hidden
-            className="relative ms-auto hidden h-[3px] w-full max-w-16 min-w-6 rounded-full bg-muted-foreground/25 @min-[15rem]/usage:block dark:bg-muted-foreground/20 forced-colors:outline"
+            className={cn(
+              "relative ms-auto hidden h-1.5 max-w-28 min-w-6 flex-1 rounded-full @min-[15rem]/usage:block",
+              tone === "error"
+                ? "text-error"
+                : tone === "warning"
+                  ? "text-warning"
+                  : muted
+                    ? "text-muted-foreground"
+                    : "text-foreground/85",
+            )}
           >
-            {fill > 0 ? (
-              <span
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full",
-                  "forced-colors:bg-[Highlight]",
-                  tone === "error"
-                    ? "bg-error"
-                    : tone === "warning"
-                      ? "bg-warning"
-                      : muted
-                        ? "bg-muted-foreground/70"
-                        : "bg-foreground/80",
-                )}
-                style={{ width: `max(${fill}%, 3px)` }}
-              />
-            ) : null}
-            {tick !== null ? (
-              <span
-                aria-hidden
-                className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
-                style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-              />
-            ) : null}
+            <UsageMeter fill={fill} mark={tick} />
           </span>
         ) : null}
         <span
