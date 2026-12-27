@@ -225,6 +225,10 @@ export function createSidebarSortingStrategy(input: {
   const working = items.findIndex(
     (item) => item.kind === "marker" && item.marker === "working-header",
   );
+  const workingFirst =
+    working >= 0 &&
+    working <
+      items.findIndex((item) => item.kind === "marker" && item.marker === "active-placeholder");
   // The Idle heading lists only while that section has rows, and stays for the whole drag.
   const idleHeader = items.some((item) => item.kind === "marker" && item.marker === "idle-header");
   // The slot above the first group exists only while there are groups. They list above Needs you.
@@ -351,16 +355,18 @@ export function createSidebarSortingStrategy(input: {
     marker("pinned-divider");
     if (groupsHeader && grouped.length > 0) marker("groups-header");
     projected.push(...grouped, ...needs);
-    if (working >= 0) {
+    const pushWorking = () => {
       marker("working-header");
       projected.push(...groups.working);
-    }
+    };
+    if (workingFirst) pushWorking();
     if (idleHeader) marker("idle-header");
     section(
       "active",
       groups.active.filter((item) => item.group === undefined),
     );
     if (drafts) marker("drafts");
+    if (working >= 0 && !workingFirst) pushWorking();
     if (
       groups.snoozed.length > 0 ||
       ((active.section !== "snoozed" || (input.snoozedThreadCount ?? 0) > 1) &&

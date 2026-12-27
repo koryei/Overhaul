@@ -936,6 +936,11 @@
     transition: none;
   }
 }
+/* Styles, so a choice in Customize changes every row without rendering one again. */
+[data-row-machine="off"] [data-inbox-row-machine],
+[data-row-agent="off"] [data-inbox-row-agent] {
+  display: none;
+}
 /* The agent and the links share one spot, so hovering a row moves nothing. */
 [data-inbox-row-end] {
   display: grid;

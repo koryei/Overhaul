@@ -25,6 +25,11 @@ const Options = Schema.Struct({
   hiddenViews: Names.pipe(Schema.withDecodingDefault(Effect.succeed(NO_NAMES))),
   /** A running thread leaves its section for Working. Off, a section stays whole. */
   gathersWorking: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Working lists above Idle, or below it. */
+  workingFirst: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** What a default row shows beside its project. */
+  rowMachine: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  rowAgent: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   hiddenEnvironments: Names.pipe(Schema.withDecodingDefault(Effect.succeed(NO_NAMES))),
 });
 export type SidebarOptions = typeof Options.Type;
@@ -37,6 +42,9 @@ export const DEFAULT_OPTIONS: SidebarOptions = {
   motion: true,
   hiddenViews: NO_NAMES,
   gathersWorking: false,
+  workingFirst: true,
+  rowMachine: true,
+  rowAgent: true,
   hiddenEnvironments: NO_NAMES,
 };
 
