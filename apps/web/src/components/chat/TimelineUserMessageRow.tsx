@@ -1,3 +1,4 @@
+import { coverWhileLoading } from "./mediaWait";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
@@ -156,6 +157,10 @@ function LoneMessageImage({
     rememberLoneImageSize(id, size);
     setNatural(size);
   };
+  const trackLoad = (image: HTMLImageElement | null) => {
+    measure(image);
+    return coverWhileLoading(image);
+  };
   const frame = natural ? loneImageFrameSize(natural) : null;
   // The image element stays mounted as its size arrives, so a decoded HEIC or TIFF is kept.
   return (
@@ -168,7 +173,7 @@ function LoneMessageImage({
     >
       {frame ? null : name}
       <AttachmentImage
-        ref={measure}
+        ref={trackLoad}
         name={name}
         mimeType={mimeType}
         src={src}
@@ -1047,6 +1052,7 @@ function UserTimelineRow({
                 ) : (
                   // Isolate the thumbnail raster from nearby activity repaints in Chromium.
                   <AttachmentImage
+                    ref={coverWhileLoading}
                     name={image.name}
                     mimeType={image.mimeType}
                     src={image.previewUrl}

@@ -3143,3 +3143,20 @@ html[data-theme-id]:not([data-theme-id=""]) {
     animation-play-state: var(--visible-animation-state, paused);
   }
 }
+
+/* The squares over a picture that is still on its way (mediaWait). */
+.media-wait {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.media-wait > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
