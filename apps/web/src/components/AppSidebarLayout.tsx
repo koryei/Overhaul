@@ -32,6 +32,7 @@ import { isModelPickerOpen } from "../modelPickerVisibility";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { cn, isMacPlatform } from "../lib/utils";
+import { useInterfaceLook } from "../interfaceLook";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { useClientSettings, useEnvironmentIdentificationMode } from "../hooks/useSettings";
 import {
@@ -342,8 +343,9 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const attention = useSidebarAttention();
-  // Phones have no navigation rail, so there the toggle carries the count of a closed list.
-  const showsAttention = isMobile && !isSidebarVisible;
+  // Without the navigation rail, the toggle carries the count of a closed list.
+  const hasRail = useInterfaceLook().pageLinks === "left" && !isMobile;
+  const showsAttention = !hasRail && !isSidebarVisible;
   const summary = useSidebarAttentionSummary(attention);
   const attentionSummary = showsAttention ? summary : null;
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -505,9 +507,11 @@ function HistoryNavigationButton({
 /** Holds whichever page is open, so the card stays in place while pages change inside it. */
 function WorkspaceCard({
   framed,
+  rounded,
   children,
 }: {
   readonly framed: boolean;
+  readonly rounded: boolean;
   readonly children: ReactNode;
 }) {
   return (
@@ -521,10 +525,14 @@ function WorkspaceCard({
       <div
         className={cn(
           "flex min-w-0 flex-1",
-          framed && [
-            "md:mt-(--workspace-card-top) md:mb-(--workspace-inset) md:me-(--workspace-inset) md:overflow-clip md:rounded-xl md:bg-background md:shadow-sm/5 md:ring-1 md:ring-border/60",
-            "[[data-panel-animations=true]_&]:transition-[margin-top] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
-          ],
+          framed && "md:overflow-clip md:bg-background",
+          framed &&
+            rounded && [
+              "md:mt-(--workspace-card-top) md:mb-(--workspace-inset) md:me-(--workspace-inset) md:rounded-xl md:shadow-sm/5 md:ring-1 md:ring-border/60",
+              // An open list or the rail is the gap on its side. A drag shows its outcome before release.
+              "md:[[data-page-links=bottom][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:ms-(--workspace-inset) md:[[data-page-links=bottom][data-sidebar-drag-state=collapsed]_&]:ms-(--workspace-inset)",
+              "[[data-panel-animations=true]_&]:transition-[margin] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
+            ],
         )}
         data-workspace-card={framed ? "" : undefined}
       >
@@ -564,7 +572,9 @@ export function AppSidebarLayout({
   const [brandWidth, setBrandWidth] = useState(0);
   const interfaceFontSize = useClientSettings((settings) => settings.fontSizeInterface);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth, interfaceFontSize);
-  const navigationRailWidth = NAVIGATION_RAIL_WIDTH_REM * interfaceFontSize;
+  const { pageLinks, pageStyle } = useInterfaceLook();
+  const navigationRailWidth =
+    pageLinks === "left" ? NAVIGATION_RAIL_WIDTH_REM * interfaceFontSize : 0;
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(
     viewportWidth - navigationRailWidth,
     sidebarMinimumWidth,
@@ -597,6 +607,8 @@ export function AppSidebarLayout({
         className="h-dvh! min-h-0!"
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         framed={showSidebar}
+        data-page-links={pageLinks}
+        data-page-style={pageStyle}
         data-window-buttons={hasWindowButtons ? "" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
@@ -604,7 +616,7 @@ export function AppSidebarLayout({
         {showSidebar ? (
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
-            <NavigationRail />
+            {pageLinks === "left" ? <NavigationRail /> : null}
             <Sidebar
               side="left"
               collapsible="offcanvas"
@@ -631,7 +643,9 @@ export function AppSidebarLayout({
             </Sidebar>
           </>
         ) : null}
-        <WorkspaceCard framed={showSidebar}>{children}</WorkspaceCard>
+        <WorkspaceCard framed={showSidebar} rounded={pageStyle === "rounded"}>
+          {children}
+        </WorkspaceCard>
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />

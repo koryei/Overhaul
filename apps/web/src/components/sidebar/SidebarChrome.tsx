@@ -5,6 +5,7 @@ import { memo, useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
 
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useInterfaceLook } from "../../interfaceLook";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { cn } from "../../lib/utils";
 
@@ -158,10 +159,10 @@ interface SidebarHistoryShelfProps {
 
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const { isMobile } = useSidebarMobile();
+  const hasRail = useInterfaceLook().pageLinks === "left" && !isMobile;
   return (
     <SidebarMenu className="flex-row items-center">
-      {/* Wider windows have these on the navigation rail. */}
-      {isMobile ? <SidebarPageLinks /> : null}
+      {hasRail ? null : <SidebarPageLinks />}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
     </SidebarMenu>

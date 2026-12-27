@@ -1,3 +1,23 @@
+import {
+  ArrowRightLeftIcon,
+  BrainIcon,
+  CheckIcon,
+  CircleDashedIcon,
+  CircleStopIcon,
+  EraserIcon,
+  GitForkIcon,
+  GitMergeIcon,
+  HammerIcon,
+  LinkIcon,
+  LoaderCircleIcon,
+  MessageCircleQuestionMarkIcon,
+  SearchIcon,
+  TargetIcon,
+  TerminalIcon,
+  WrenchIcon,
+  XIcon,
+} from "~/classicIcons";
+import { useInterfaceLook } from "~/interfaceLook";
 import { cn } from "~/lib/utils";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { busyLight, type TracePattern } from "./TraceSignal.logic";
@@ -89,16 +109,62 @@ function playBusy(svg: SVGSVGElement | null) {
   };
 }
 
-/** The one mark for agent activity: light moves through it while live, then settles. */
-export function TraceSignal({
-  pattern,
-  live = false,
-  className,
-}: {
+const icons = {
+  think: BrainIcon,
+  look: SearchIcon,
+  work: WrenchIcon,
+  command: TerminalIcon,
+  wait: CircleDashedIcon,
+  group: HammerIcon,
+  stop: CircleStopIcon,
+  done: CheckIcon,
+  fail: XIcon,
+  ask: MessageCircleQuestionMarkIcon,
+  goal: TargetIcon,
+  fork: GitForkIcon,
+  merge: GitMergeIcon,
+  fresh: EraserIcon,
+  move: ArrowRightLeftIcon,
+  link: LinkIcon,
+  busy: LoaderCircleIcon,
+} satisfies Record<TracePattern | "busy", unknown>;
+
+interface TraceSignalProps {
   pattern: TracePattern | "busy";
   live?: boolean;
   className?: string | undefined;
-}) {
+}
+
+/** The one mark for agent activity, as a grid of dots or as a plain icon. */
+export function TraceSignal(props: TraceSignalProps) {
+  return useInterfaceLook().activityMarks === "dots" ? (
+    <DotMark {...props} />
+  ) : (
+    <IconMark {...props} />
+  );
+}
+
+function IconMark({ pattern, live = false, className }: TraceSignalProps) {
+  // Icons stand still, so work with no more to say than that it runs gets the spinner.
+  const spins = pattern === "busy" || (live && (pattern === "work" || pattern === "wait"));
+  const Icon = icons[spins ? "busy" : pattern];
+  return (
+    <Icon
+      ref={spins ? observeVisibleAnimation : undefined}
+      aria-hidden
+      className={cn(
+        "block size-4 shrink-0",
+        live ? "text-foreground" : "text-muted-foreground",
+        spins && "visible-animate-spin motion-reduce:animate-none",
+        className,
+      )}
+      data-trace-signal={pattern}
+    />
+  );
+}
+
+/** Light moves through the dots while live, then settles. */
+function DotMark({ pattern, live = false, className }: TraceSignalProps) {
   return (
     <svg
       key={live ? "live" : "rest"}

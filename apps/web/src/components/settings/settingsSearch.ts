@@ -384,6 +384,36 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "look-page-links",
+    title: msg("Page links"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look navigation rail sidebar icons left bottom footer")],
+  },
+  {
+    id: "look-page-style",
+    title: msg("Page style"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look rounded card flat corners inset window frame")],
+  },
+  {
+    id: "look-activity-marks",
+    title: msg("Activity marks"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look dots icons thinking working status animation")],
+  },
+  {
+    id: "look-squares",
+    title: msg("Small squares"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look dither pixels smooth usage bars chart loading pictures images")],
+  },
+  {
+    id: "look-font",
+    title: msg("Font style"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look typography terminal monospace geist mono system")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),

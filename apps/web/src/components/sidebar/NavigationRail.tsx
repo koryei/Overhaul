@@ -118,6 +118,8 @@ function NavigationRailContent() {
       className={cn(
         // Above the sidebar, which slides out from under it.
         "relative z-20 flex w-(--navigation-rail-width) shrink-0 flex-col items-center gap-4 bg-sidebar pt-(--window-titlebar-height) pb-(--sidebar-content-inset) text-sidebar-foreground surface-grain",
+        // A flat page has no edge of its own, so the rail draws the line beside it.
+        "after:pointer-events-none after:absolute after:inset-y-0 after:-right-px after:w-px after:bg-sidebar-border [[data-page-style=rounded]_&]:after:hidden",
         isElectron && "drag-region",
       )}
       // The sidebar's own colors, in every theme.

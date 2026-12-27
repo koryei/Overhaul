@@ -44,6 +44,31 @@
   border-radius: 1px;
   background: color-mix(in srgb, var(--foreground) 75%, transparent);
 }
+/* Smooth bars, for a look without squares (interfaceLook). */
+:root[data-squares="off"] {
+  [data-usage-dither-bar] > svg {
+    display: none;
+  }
+  [data-usage-dither-bar]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: var(--usage-level);
+    border-radius: inherit;
+    background: currentColor;
+    opacity: var(--usage-level-opacity, 1);
+    transition: width 700ms ease-out;
+  }
+  [data-usage-dither-rest] {
+    background: currentColor;
+    opacity: calc(var(--usage-rest-opacity, 0.3) / 2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-squares="off"] [data-usage-dither-bar]::after {
+    transition: none;
+  }
+}
 @media (forced-colors: active) {
   [data-usage-dither-bar] > svg {
     color: Highlight;
