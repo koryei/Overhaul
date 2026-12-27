@@ -43,6 +43,7 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
+import { NavigationRail } from "./sidebar/NavigationRail";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -81,6 +82,8 @@ import {
   useSidebarAttentionSummary,
 } from "./sidebar/SidebarAttentionBadge";
 
+/** `--navigation-rail-width` in index.css. */
+const NAVIGATION_RAIL_WIDTH_REM = 3;
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
 
 function subscribeToViewportWidth(onChange: () => void): () => void {
@@ -335,11 +338,14 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const attention = useSidebarAttention();
-  const attentionSummary = useSidebarAttentionSummary(attention);
+  // Phones have no navigation rail, so there the toggle carries the count of a closed list.
+  const showsAttention = isMobile && !isSidebarVisible;
+  const summary = useSidebarAttentionSummary(attention);
+  const attentionSummary = showsAttention ? summary : null;
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
   const shortcutLabel = shortcutLabelForCommand(keybindings, "sidebar.toggle", {
@@ -405,7 +411,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
     <div
       ref={appShellCommandsRef}
       className={cn(
-        "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
+        "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[calc(env(titlebar-area-y,0px)+var(--workspace-inset))] z-50 flex h-[var(--workspace-topbar-height)] items-center",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-sidebar-control=""
@@ -439,8 +445,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
             }
             side="bottom"
           />
-          {/* A collapsed sidebar hides its status column, so the toggle carries the count. */}
-          {isSidebarVisible ? null : <SidebarAttentionBadge attention={attention} />}
+          {showsAttention ? <SidebarAttentionBadge attention={attention} /> : null}
         </span>
       ) : null}
       {showSidebar && isSidebarVisible && isElectron ? (
@@ -497,6 +502,38 @@ function HistoryNavigationButton({
   );
 }
 
+/** Holds whichever page is open, so the card stays in place while pages change inside it. */
+function WorkspaceCard({
+  framed,
+  children,
+}: {
+  readonly framed: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <>
+      {framed && isElectron ? (
+        <div
+          aria-hidden
+          className="drag-region fixed inset-x-0 top-0 hidden h-(--workspace-card-top) md:block"
+        />
+      ) : null}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1",
+          framed && [
+            "md:mt-(--workspace-card-top) md:mb-(--workspace-inset) md:me-(--workspace-inset) md:overflow-clip md:rounded-xl md:bg-background md:shadow-sm/5 md:ring-1 md:ring-border/60",
+            "[[data-panel-animations=true]_&]:transition-[margin-top] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
+          ],
+        )}
+        data-workspace-card={framed ? "" : undefined}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
+
 export function AppSidebarLayout({
   children,
   showSidebar = true,
@@ -527,7 +564,11 @@ export function AppSidebarLayout({
   const [brandWidth, setBrandWidth] = useState(0);
   const interfaceFontSize = useClientSettings((settings) => settings.fontSizeInterface);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth, interfaceFontSize);
-  const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
+  const navigationRailWidth = NAVIGATION_RAIL_WIDTH_REM * interfaceFontSize;
+  const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(
+    viewportWidth - navigationRailWidth,
+    sidebarMinimumWidth,
+  );
   const resetSidebarWidth = () => {
     try {
       removeLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY);
@@ -540,10 +581,9 @@ export function AppSidebarLayout({
     subscribeToWindowFullscreen,
     readWindowFullscreen,
   );
+  const hasWindowButtons = isMacosDesktop && !isWindowFullscreen;
   const windowControlsInsetStyle = (
-    isMacosDesktop && !isWindowFullscreen
-      ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
-      : {}
+    hasWindowButtons ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET } : {}
   ) as CSSProperties;
   const sidebarProviderStyle = {
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
@@ -556,12 +596,15 @@ export function AppSidebarLayout({
       <SidebarProvider
         className="h-dvh! min-h-0!"
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
+        framed={showSidebar}
+        data-window-buttons={hasWindowButtons ? "" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
         {showSidebar ? (
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
+            <NavigationRail />
             <Sidebar
               side="left"
               collapsible="offcanvas"
@@ -576,7 +619,8 @@ export function AppSidebarLayout({
                 minWidth: sidebarMinimumWidth,
                 shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
                   nextWidth <= currentWidth ||
-                  wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH,
+                  wrapper.clientWidth - navigationRailWidth - nextWidth >=
+                    THREAD_MAIN_CONTENT_MIN_WIDTH,
                 storageKey: THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
                 onResize: setSidebarWidth,
               }}
@@ -587,7 +631,7 @@ export function AppSidebarLayout({
             </Sidebar>
           </>
         ) : null}
-        {children}
+        <WorkspaceCard framed={showSidebar}>{children}</WorkspaceCard>
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />

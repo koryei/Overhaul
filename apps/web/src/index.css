@@ -157,7 +157,13 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --glass-opacity: 80%;
   --glass-saturation: 1.14;
   --desktop-window-right-resize-inset: 0px;
-  --workspace-topbar-height: 52px;
+  --window-titlebar-height: 52px;
+  /* Gap around the page card. Only the app frame has one, see [data-workspace-frame]. */
+  --workspace-inset: 0px;
+  /* From the window's top edge to the card. */
+  --workspace-card-top: var(--workspace-inset);
+  --navigation-rail-width: 0px;
+  --workspace-topbar-height: var(--window-titlebar-height);
   --workspace-controls-top: 0px;
   --workspace-titlebar-control-size: 2rem;
   --workspace-titlebar-control-gap: 0.75rem;
@@ -166,7 +172,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--sidebar-content-inset) + 0.5rem - (var(--workspace-titlebar-control-size) - 1rem) / 2
   );
   --workspace-controls-left: calc(env(safe-area-inset-left) + var(--workspace-controls-left-inset));
-  --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
+  --window-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
+  --workspace-controls-right: var(--window-controls-right);
   --workspace-native-controls-inset: 0px;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
   --chat-content-max-width: 46rem;
@@ -197,15 +204,48 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 .wco {
   --native-titlebar-height: env(titlebar-area-height, 0px);
-  --workspace-topbar-height: max(40px, env(titlebar-area-height, 52px));
+  --window-titlebar-height: max(40px, env(titlebar-area-height, 52px));
   --workspace-controls-top: env(titlebar-area-y, 0px);
   --workspace-controls-left: calc(env(titlebar-area-x, 0px) + var(--workspace-controls-left-inset));
-  --workspace-controls-right: calc(
+  --window-controls-right: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem
   );
   --workspace-native-controls-inset: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem
   );
+}
+
+/* The page sits on the window as a card. Its header gives up the gap above and below, so its
+   middle stays level with the native macOS buttons, which the page cannot move. Pop-outs and
+   portals sit outside the frame and keep the full title bar height. */
+[data-workspace-frame] {
+  @variant md {
+    --workspace-inset: 6px;
+    --workspace-topbar-height: max(
+      40px,
+      calc(var(--window-titlebar-height) - 2 * var(--workspace-inset))
+    );
+    --workspace-card-top: var(--workspace-inset);
+    --workspace-controls-top: calc(env(titlebar-area-y, 0px) + var(--workspace-card-top));
+    --workspace-controls-right: calc(var(--window-controls-right) + var(--workspace-inset));
+    --navigation-rail-width: 3rem;
+  }
+}
+
+/* Without the sidebar the page card would cut through the macOS buttons. They keep their row to
+   themselves, and the whole card, header included, starts below it. */
+[data-workspace-frame][data-window-buttons]:is(
+    [data-sidebar-state="collapsed"]:not([data-sidebar-drag-state="expanded"]),
+    [data-sidebar-drag-state="collapsed"]
+  ) {
+  @variant md {
+    --workspace-card-top: var(--window-titlebar-height);
+  }
+}
+
+/* The page's buttons are fixed to the window, so they follow the card on their own. */
+[data-workspace-frame][data-panel-animations="true"] [data-workspace-titlebar-controls] {
+  transition: top var(--panel-animation-duration) var(--ease-out);
 }
 
 /* The font tokens are declared outside the inline theme so utilities reference
@@ -1416,7 +1456,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant dark {
     color-scheme: dark;
-    /* The canvas is true black, matching the sidebar. Raised surfaces keep the tone they had
+    /* The canvas is true black. Raised surfaces, the sidebar among them, keep the tone they had
        over neutral-950, so cards, popovers, and the composer still lift. Borders and hover
        states provide separation without milky gray fills. */
     --background: #000;
@@ -1495,7 +1535,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --muted-foreground: #a3a3a3;
     --border: rgb(255 255 255 / 8%);
     --input: rgb(255 255 255 / 18%);
-    --sidebar: var(--card);
+    /* A step above the black page, or the page card would not show on it. */
+    --sidebar: var(--surface-raised);
     --sidebar-foreground: var(--foreground);
     --sidebar-muted-foreground: var(--muted-foreground);
     --sidebar-control-surface: var(--muted);
@@ -1503,7 +1544,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --sidebar-row-active: color-mix(in srgb, var(--contrast-foreground) 11%, transparent);
     --sidebar-row-selected: color-mix(in srgb, var(--contrast-foreground) 7%, transparent);
     --sidebar-border: var(--border);
-    --sidebar-stage-fade: var(--card);
+    --sidebar-stage-fade: var(--sidebar);
     /* Row metadata sits a step below read titles (75% white). */
     --secondary-label: #8f8f8f;
   }

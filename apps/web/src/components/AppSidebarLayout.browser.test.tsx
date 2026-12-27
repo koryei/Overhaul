@@ -99,3 +99,24 @@ describe("sidebar toggle shortcut", () => {
     }
   });
 });
+
+it("keeps the app's pages in reach while the thread list is closed", async () => {
+  await page.viewport(1280, 800);
+  localStorage.removeItem("chat_thread_sidebar_open");
+  await using screen = await render(
+    <AppSidebarLayout>
+      <div />
+    </AppSidebarLayout>,
+  );
+  const wrapper = screen.container.querySelector('[data-slot="sidebar-wrapper"]')!;
+  const rail = screen.getByRole("navigation", { name: "Navigation" });
+  const threads = rail.getByRole("button", { name: "Threads" });
+  expect(wrapper.getAttribute("data-sidebar-state")).toBe("expanded");
+
+  // Among the chats, the Threads button closes their list and opens it again.
+  await userEvent.click(threads);
+  await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
+  await expect.element(rail.getByRole("button", { name: "Settings" })).toBeInViewport();
+  await userEvent.click(threads);
+  await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("expanded"));
+});

@@ -110,8 +110,15 @@ export function useSidebarAttentionSummary(attention: SidebarAttention): string 
   return parts.join(", ");
 }
 
-/** A count on the corner of the sidebar toggle, so a collapsed sidebar still tells you. */
-export function SidebarAttentionBadge({ attention }: { attention: SidebarAttention }) {
+/** A count on the corner of a button that shows the thread list, so a closed list still tells you. */
+export function SidebarAttentionBadge({
+  attention,
+  surface = "page",
+}: {
+  attention: SidebarAttention;
+  /** What the button stands on; the badge's ring takes its color. */
+  surface?: "page" | "sidebar";
+}) {
   // Pop only when the count grows while you're looking: a new thread is worth a glance, but
   // collapsing the sidebar (often by shortcut) or opening a thread shouldn't move anything.
   const [seen, setSeen] = useState({ total: attention.total, arrivals: 0 });
@@ -128,7 +135,8 @@ export function SidebarAttentionBadge({ attention }: { attention: SidebarAttenti
       aria-hidden="true"
       data-sidebar-attention={attention.kind}
       className={cn(
-        "pointer-events-none absolute top-0 right-0 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 font-semibold text-3xs tabular-nums leading-none ring-2 ring-background",
+        "pointer-events-none absolute top-0 right-0 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 font-semibold text-3xs tabular-nums leading-none ring-2",
+        surface === "sidebar" ? "ring-sidebar" : "ring-background",
         // Grows out of the icon's corner; reduced motion keeps only the fade.
         seen.arrivals > 0 &&
           "origin-bottom-left transition-[opacity,scale] duration-180 ease-drawer starting:opacity-0 starting:scale-75 motion-reduce:transition-opacity",

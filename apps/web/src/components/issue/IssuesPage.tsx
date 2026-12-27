@@ -765,7 +765,7 @@ export function IssuesPage() {
                 "flex items-center gap-1 [-webkit-app-region:no-drag]",
                 // At the window's edge it takes the place this button has on every other page.
                 !rightPanelState.isOpen &&
-                  "absolute top-(--workspace-controls-top) right-(--workspace-controls-right) mr-px h-(--workspace-topbar-height)",
+                  "fixed top-(--workspace-controls-top) right-(--workspace-controls-right) mr-px h-(--workspace-topbar-height)",
               )}
               data-workspace-titlebar-controls
             >
