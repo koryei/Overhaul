@@ -838,9 +838,11 @@ export function CaptainSidebar(props: CaptainSidebarProps) {
           {isTiny && !jump ? null : (
             <span
               className={cn(
-                "relative w-full truncate text-center font-medium",
+                "relative w-full text-center font-medium",
                 "text-2xs",
-                isTiny && "absolute inset-x-0 bottom-0 bg-sidebar/80",
+                isTiny
+                  ? "absolute inset-x-0 bottom-0 truncate bg-sidebar/80"
+                  : "line-clamp-2 text-balance break-words",
               )}
               dir="auto"
             >
