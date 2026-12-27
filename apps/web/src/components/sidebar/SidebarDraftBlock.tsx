@@ -1,6 +1,6 @@
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { ContextMenuSource } from "@t3tools/contracts";
+import type { ContextMenuSource, EnvironmentMachineKind } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
@@ -40,6 +40,7 @@ import {
 import { ProjectFavicon } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SIDEBAR_INBOX_ROW_HEIGHT_REM } from "./sidebarRowLayout";
+import { useEnvironmentMachines } from "../../state/environments";
 
 // Drafts always use the inbox row, so a custom card layout must not leave them taller than it.
 const DRAFT_ROW_HEIGHT = `${SIDEBAR_INBOX_ROW_HEIGHT_REM}rem`;
@@ -112,6 +113,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   projectDisplayName: string | null;
   /** The draft's machine, unless it is this one. */
   machineLabel: string | null;
+  machineKind: EnvironmentMachineKind;
   isActive: boolean;
   jumpLabel: string | null;
   onNavigate: (draftId: DraftId) => void;
@@ -267,9 +269,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                   </span>
                 ) : null}
                 {props.machineLabel !== null ? (
-                  <span data-inbox-row-end className="ms-auto max-w-2/5 shrink-0">
-                    <SidebarInboxMachine label={props.machineLabel} />
-                  </span>
+                  <SidebarInboxMachine label={props.machineLabel} kind={props.machineKind} />
                 ) : null}
               </>
             ) : null
@@ -352,6 +352,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
     source: ContextMenuSource,
   ) => void;
 }) {
+  const machineKindById = useEnvironmentMachines();
   const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
   const draftsByThreadKey = useComposerDraftStore(
     useShallow((store) =>
@@ -390,6 +391,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
             projectIconFallbacks={props.projectIconFallbacksByKey.get(projectKey)}
             projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
             machineLabel={props.remoteMachineLabelById.get(session.environmentId) ?? null}
+            machineKind={machineKindById.get(session.environmentId) ?? "server"}
             isActive={draftId === props.routeDraftId}
             jumpLabel={props.jumpLabelByDraftId?.get(draftId) ?? null}
             onNavigate={props.onNavigateToDraft}

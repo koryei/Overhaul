@@ -573,45 +573,42 @@ export function inboxTitleClassName(highlighted: boolean, regenerating = false) 
 
 export function SidebarInboxRowContent(props: {
   height: string;
-  mark?: ReactNode;
   title: ReactNode;
   status: ReactNode;
   detail: ReactNode;
 }) {
   return (
     <div
-      className="relative z-10 flex h-(--sidebar-inbox-row-height) min-w-0 gap-2 px-(--sidebar-row-content-inset) py-1.5"
+      className="relative z-10 h-(--sidebar-inbox-row-height) min-w-0 px-(--sidebar-row-content-inset) py-1.5"
       style={{ "--sidebar-inbox-row-height": props.height } as CSSProperties}
     >
-      <span className="flex h-[1.125rem] w-2.5 shrink-0 items-center justify-center">
-        {props.mark}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex h-[1.125rem] min-w-0 gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip">
-            {props.title}
-          </div>
-          {props.status}
+      <div className="flex h-[1.125rem] min-w-0 gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip">
+          {props.title}
         </div>
-        {props.detail ? (
-          <div className="relative flex h-4 min-w-0 items-center gap-1.5 text-inbox-detail whitespace-nowrap text-muted-foreground">
-            {props.detail}
-          </div>
-        ) : null}
+        {props.status}
       </div>
+      {props.detail ? (
+        <div className="relative flex h-4 min-w-0 items-center gap-1.5 text-inbox-detail whitespace-nowrap text-muted-foreground">
+          {props.detail}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** Names a remote machine at the end of a default row's second line, under the time. */
-export function SidebarInboxMachine(props: { label: string }) {
+/** Names a remote machine on a default row's second line, after the project. */
+export function SidebarInboxMachine(props: { label: string; kind: EnvironmentMachineKind }) {
   return (
-    <span
-      data-inbox-row-machine
-      className="min-w-0 max-w-full truncate text-secondary-label"
-      dir={textDirection(props.label)}
-    >
-      {props.label}
+    <span className="flex min-w-0 items-center gap-1 text-secondary-label">
+      <EnvironmentMachineIcon
+        aria-hidden
+        kind={props.kind}
+        className="size-3.5 shrink-0 text-icon-muted"
+      />
+      <span className="min-w-0 truncate" dir={textDirection(props.label)}>
+        {props.label}
+      </span>
     </span>
   );
 }
@@ -2179,25 +2176,27 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ) : null}
       </span>
     );
-    // A working or waiting row lists under the Working heading, so it shows only how long, live,
-    // so a thread stuck for an hour shows. A lost connection changes only its mark: the title and
-    // the time stay where they were. An idle row shows its age.
+    // The corner holds one thing: the status as an icon, or the age of a thread with none. A read
+    // thread's finished mark says nothing new, so it shows its age.
     const disconnected =
       status === "connecting" || status === "reconnecting" || status === "offline";
     const workStatus = disconnected
       ? resolveThreadListRowStatus({ ...thread, lastVisitedAt, connectionPhase: "connected" })
       : status;
-    const stillSince =
-      workStatus === "preparing" || workStatus === "working"
-        ? resolveWorkingStartedAt(thread)
-        : workStatus === "waiting"
-          ? (thread.latestRun?.completedAt ?? null)
-          : null;
-    const inboxTime = pendingSync ? (
+    const statusIsNews =
+      topStatus !== null &&
+      (kind !== "quiet" || (topStatus.icon !== "done" && topStatus.icon !== "woke"));
+    const inboxStatus = pendingSync ? (
       <PendingSyncLabel />
-    ) : kind === "quiet" &&
-      (workStatus === "preparing" || workStatus === "working" || workStatus === "waiting") ? (
-      <WorkingDuration environmentId={thread.environmentId} startedAt={stillSince} />
+    ) : statusIsNews ? (
+      <span
+        role="img"
+        aria-label={topStatus.label}
+        data-inbox-row-status={topStatus.icon}
+        className={cn("inline-flex h-full items-center", topStatus.className)}
+      >
+        <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
+      </span>
     ) : (
       <InboxTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
     );
@@ -2239,10 +2238,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ? `${childAsk.child} · ${childAsk.text}`
           : ownAsk?.trim() || reason?.trim() || projectLine || statusWord;
     const machineLabel = props.hidesEnvironment ? null : props.environmentLabel;
-    // The end of the second line names a remote machine. The thread's pull request and issues take
-    // its place while the row is hovered or focused, without their colors (classicLayout.css).
-    // Terminal and subagent badges are off the default row; a custom row layout brings them back.
-    // Every default row is the same two lines tall.
+    // The second line ends with the agent's logo. Hovering or focusing the row swaps it for the
+    // thread's pull request and issues, without their colors (classicLayout.css). Terminal and
+    // subagent badges need a custom row layout. Every default row is the same two lines tall.
     const height = SIDEBAR_INBOX_ROW_HEIGHT_REM;
     return (
       <li
@@ -2304,24 +2302,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           <SidebarInboxRowContent
             height={`${height}rem`}
-            mark={
-              <InboxRowMark
-                kind={kind}
-                activity={
-                  pendingSync
-                    ? null
-                    : status === "reconnecting" || status === "offline"
-                      ? "disconnected"
-                      : status === "preparing" || status === "working"
-                        ? "working"
-                        : // The first connection holds still: nothing is lost yet.
-                          status === "waiting" || status === "connecting"
-                          ? "waiting"
-                          : null
-                }
-                label={topStatus?.label}
-              />
-            }
             title={
               <>
                 {inboxTitle}
@@ -2338,7 +2318,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <>
                 {sortable?.isDragging
                   ? dragDestination
-                  : renderStatusSlot(inboxTime, "h-[1.125rem]")}
+                  : renderStatusSlot(inboxStatus, "h-[1.125rem]")}
                 {props.sweepAction !== null && !sortable?.isDragging ? dragDestination : null}
               </>
             }
@@ -2371,27 +2351,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       {detail}
                     </span>
                   ) : null}
-                  {machineLabel !== null || prBadge || issueBadge ? (
-                    <span
-                      data-inbox-row-end
-                      className={cn(
-                        "ms-auto shrink-0",
-                        prBadge || issueBadge ? "max-w-3/5" : "max-w-2/5",
-                      )}
-                    >
-                      {machineLabel !== null ? <SidebarInboxMachine label={machineLabel} /> : null}
-                      {prBadge || issueBadge ? (
-                        <span
-                          data-inbox-row-links
-                          className="flex min-w-0 max-w-full items-center gap-1.5"
-                        >
-                          {prBadge}
-                          {issueBadge}
-                        </span>
-                      ) : null}
-                    </span>
+                  {machineLabel !== null ? (
+                    <SidebarInboxMachine label={machineLabel} kind={props.environmentMachine} />
                   ) : null}
                   {draftIndicator}
+                  <span data-inbox-row-end className={cn("shrink-0", !draftIndicator && "ms-auto")}>
+                    <span aria-hidden data-inbox-row-agent className="pointer-events-none flex">
+                      {providerIcon}
+                    </span>
+                    {prBadge || issueBadge ? (
+                      <span
+                        data-inbox-row-links
+                        className="flex min-w-0 max-w-full items-center gap-1.5"
+                      >
+                        {prBadge}
+                        {issueBadge}
+                      </span>
+                    ) : null}
+                  </span>
                 </>
               ) : null
             }

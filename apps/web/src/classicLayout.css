@@ -936,7 +936,7 @@
     transition: none;
   }
 }
-/* The machine and the links share one spot, so hovering a row moves nothing. */
+/* The agent and the links share one spot, so hovering a row moves nothing. */
 [data-inbox-row-end] {
   display: grid;
   grid-template-columns: minmax(0, auto);
@@ -946,13 +946,13 @@
     grid-area: 1 / 1;
   }
 }
-[data-inbox-row-machine] {
+[data-inbox-row-agent] {
   transition: opacity 100ms;
 }
 @media not (pointer: coarse) {
   [data-sidebar-row]:is(:hover, :focus-visible, :focus-within)
-    [data-inbox-row-machine]:not(:only-child),
-  [data-inbox-row-machine]:has(
+    [data-inbox-row-agent]:not(:only-child),
+  [data-inbox-row-agent]:has(
     + [data-inbox-row-links] :is([data-popup-open], [aria-expanded="true"])
   ) {
     opacity: 0;

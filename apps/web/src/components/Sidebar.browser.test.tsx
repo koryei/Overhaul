@@ -1384,7 +1384,7 @@ describe("sidebar thread card layout", () => {
 });
 
 describe("sidebar order", () => {
-  it("lists pins, then needs and unread under Needs you, then Idle by latest activity above Working", async () => {
+  it("lists pins, then needs and unread under Needs you, then Working, then Idle by latest activity", async () => {
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
     const style = document.createElement("style");
@@ -1485,10 +1485,10 @@ describe("sidebar order", () => {
       "pinned-idle",
       "asks-approval",
       "unread-reply",
+      "working",
       "recently-finished-idle",
       "new-idle",
       "old-idle",
-      "working",
     ]);
     // Populated history sections start collapsed below Idle.
     const headings = () =>
@@ -1498,8 +1498,8 @@ describe("sidebar order", () => {
     expect(headings()).toEqual([
       "shelf:pinned",
       "shelf:needs",
-      "shelf:idle",
       "shelf:working",
+      "shelf:idle",
       "shelf:snoozed",
       "shelf:settled",
     ]);
@@ -1517,7 +1517,7 @@ describe("sidebar order", () => {
     const settled = screen.getByTestId("sidebar-settled-shelf-toggle");
     await expect.element(snoozed).toHaveAttribute("aria-expanded", "false");
     // In a short sidebar both headings scroll with the list, below the last thread.
-    const lastThread = screen.container.querySelector('[data-thread-item$=":working"]')!;
+    const lastThread = screen.container.querySelector('[data-thread-item$=":old-idle"]')!;
     const viewport = lastThread.closest('[data-slot="scroll-area-viewport"]')!;
     expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
     const snoozedRect = snoozed.element().getBoundingClientRect();
