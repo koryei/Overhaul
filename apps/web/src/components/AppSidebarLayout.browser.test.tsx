@@ -5,7 +5,9 @@ import "~/index.css";
 
 import { render } from "../../test/render";
 import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
-import { __setClientSettingsForTests } from "../hooks/useSettings";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
+import { appearanceFontStack, DEFAULT_CODE_FONT_STACK } from "../appearanceFonts";
+import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 
 vi.mock(import("../state/server"), async (original) => {
   const actual = await original();
@@ -139,4 +141,29 @@ it("follows the look chosen in Settings at once, and goes back on reset", async 
   await expect.element(rail).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reset page links to default" }));
   await expect.element(rail).toBeVisible();
+});
+
+it("brings back the classic fonts for text and code, and keeps a code font you chose", async () => {
+  const fonts = () => {
+    const { fontFamilySans, fontFamilyCode } = getClientSettings();
+    return [fontFamilySans, fontFamilyCode];
+  };
+  using stack = new DisposableStack();
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  await using screen = await render(
+    <SettingsScopeProvider search={{}} onChange={() => {}} deviceOnly>
+      <LookSettings />
+    </SettingsScopeProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Classic" }));
+  await vi.waitFor(() => expect(fonts()).toEqual(["Classic", "Classic"]));
+  expect(appearanceFontStack("Classic", DEFAULT_CODE_FONT_STACK)).toMatch(/^"SF Mono"/);
+  await userEvent.click(screen.getByRole("button", { name: "Terminal" }));
+  await vi.waitFor(() => expect(fonts()).toEqual(["", ""]));
+
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, fontFamilyCode: "Fira Code" });
+  await userEvent.click(screen.getByRole("button", { name: "System" }));
+  await vi.waitFor(() => expect(fonts()).toEqual(["system-ui", "Fira Code"]));
 });

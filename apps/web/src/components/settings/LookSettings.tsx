@@ -1,6 +1,7 @@
 import { useGT } from "gt-react";
 import type { ReactNode } from "react";
 
+import { CLASSIC_FONT } from "../../appearanceFonts";
 import {
   changeInterfaceLook,
   DEFAULT_INTERFACE_LOOK,
@@ -15,11 +16,19 @@ import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayo
 import { useSearchableSetting } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
-/** The font of the operating system. The app's own font is the empty choice. */
-const SYSTEM_FONT = "system-ui";
+type FontStyle = "terminal" | "system" | "classic";
+
+/** The saved font names behind each style; the app's own font is the empty one. */
+const FONT_STYLES: Record<FontStyle, string> = {
+  terminal: "",
+  system: "system-ui",
+  classic: CLASSIC_FONT,
+};
+const FONT_STYLE_NAMES = ["terminal", "system", "classic"] as const;
 
 function Choice<T extends string>(props: {
   readonly label: string;
+  readonly className?: string;
   /** Null while something else is chosen, such as a font picked by name. */
   readonly value: T | null;
   readonly options: ReadonlyArray<readonly [value: T, label: ReactNode]>;
@@ -28,7 +37,7 @@ function Choice<T extends string>(props: {
   return (
     <ToggleGroup
       aria-label={props.label}
-      className="w-full sm:w-45"
+      className={props.className ?? "w-full sm:w-45"}
       value={props.value === null ? [] : [props.value]}
       onValueChange={([next]) => {
         const option = props.options.find(([value]) => value === next);
@@ -49,9 +58,20 @@ export function LookSettings() {
   const gt = useGT();
   const setting = useSearchableSetting();
   const look = useInterfaceLook();
-  const { fontFamilySans } = useScopedSettings();
+  const { fontFamilySans, fontFamilyCode } = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const font = fontFamilySans.trim();
+  const fontStyle =
+    FONT_STYLE_NAMES.find((style) => FONT_STYLES[style] === fontFamilySans.trim()) ?? null;
+  const changeFontStyle = (style: FontStyle) =>
+    updateSettings({
+      fontFamilySans: FONT_STYLES[style],
+      // Classic brings its own code font. The others only take that one back, never a font you chose.
+      ...(style === "classic"
+        ? { fontFamilyCode: CLASSIC_FONT }
+        : fontFamilyCode.trim() === CLASSIC_FONT
+          ? { fontFamilyCode: "" }
+          : {}),
+    });
   const reset = (key: keyof InterfaceLook, label: string) =>
     look[key] === DEFAULT_INTERFACE_LOOK[key] ? null : (
       <SettingResetButton
@@ -139,18 +159,18 @@ export function LookSettings() {
       />
       <SettingsRow
         {...setting("look-font")}
-        description={gt`Paper Mono, or your computer's own font. Pick any other under Typography.`}
+        description={gt`Paper Mono, your computer's own font, or the fonts of refurnish and T3 Code. Pick any other under Typography.`}
         control={
           <Choice
             label={gt`Font style`}
-            value={font === "" ? "terminal" : font === SYSTEM_FONT ? "system" : null}
+            className="w-full sm:w-64"
+            value={fontStyle}
             options={[
               ["terminal", gt`Terminal`],
               ["system", gt`System`],
+              ["classic", gt`Classic`],
             ]}
-            onChange={(next) =>
-              updateSettings({ fontFamilySans: next === "system" ? SYSTEM_FONT : "" })
-            }
+            onChange={changeFontStyle}
           />
         }
       />

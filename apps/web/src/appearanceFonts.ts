@@ -22,6 +22,16 @@ export const DEFAULT_SANS_FONT_STACK =
 export const DEFAULT_CODE_FONT_STACK =
   '"Paper Mono Variable", "Paper Mono", "Geist Mono Variable", "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
 
+/**
+ * A saved font name that stands for the fonts refurnish and T3 Code use. T3 Code's own interface
+ * reads the same setting and does not know the name, so it falls back to those very fonts.
+ */
+export const CLASSIC_FONT = "Classic";
+const CLASSIC_SANS_FONT_STACK =
+  '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
+const CLASSIC_CODE_FONT_STACK =
+  '"SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
+
 export const TYPOGRAPHY_ADVANCED_STORAGE_KEY = "t3code:typography-advanced";
 
 export function resolveTerminalFontPreference(input: {
@@ -59,6 +69,11 @@ function cssFontFamilies(input: string): string | null {
 }
 
 export function appearanceFontStack(custom: string, defaultStack: string): string {
+  if (custom.trim() === CLASSIC_FONT) {
+    return defaultStack === DEFAULT_CODE_FONT_STACK
+      ? CLASSIC_CODE_FONT_STACK
+      : CLASSIC_SANS_FONT_STACK;
+  }
   const families = cssFontFamilies(custom);
   return families === null ? defaultStack : `${families}, ${defaultStack}`;
 }
@@ -85,11 +100,10 @@ export function applyAppearanceFontVariables(
     ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
   ];
   for (const [variable, custom, fallback] of families) {
-    const list = cssFontFamilies(custom);
-    if (list === null) {
+    if (cssFontFamilies(custom) === null) {
       root.style.removeProperty(variable);
     } else {
-      root.style.setProperty(variable, `${list}, ${fallback}`);
+      root.style.setProperty(variable, appearanceFontStack(custom, fallback));
     }
   }
 
@@ -288,6 +302,7 @@ export function displayFontFamily(family: string): string {
     .replace(/^(['"])(.*)\1$/, "$2")
     .trim()
     .toLowerCase();
+  if (label === CLASSIC_FONT.toLowerCase()) return CLASSIC_SANS_FONT_STACK;
   if (label === "sf pro") return appearanceFontStack(family, DEFAULT_SANS_FONT_STACK);
   if (label === "sf mono" || label === BUNDLED_FONT_LABEL.toLowerCase())
     return DEFAULT_CODE_FONT_STACK;
