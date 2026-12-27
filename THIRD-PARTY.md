@@ -11,7 +11,9 @@
 - comments on a region of a picture, PDF or HTML preview
 - dragging threads, subagents, pull requests, issues and files into a message
 - "Ask in main thread" for text selected in a side chat
-- the count on the button of a closed sidebar
+- the sidebar's icon rail and its count of waiting threads, the layout of its rows and the rounded page beside it
+- the dot marks for what the agent is doing, and the squares over a picture that is still on its way
+- Geist Mono as the default font
 - the question before a long voice recording is thrown away
 - the look of the Usage page (the limit cards, the bars and the chart of small squares) and its date range picker
 - reloading the thread list after a new build
@@ -22,5 +24,9 @@ The commits that brought them in keep Paolo Auletta as their author and name the
 The MIT license covers T3 Code's source code, not its brand. T3 Code, T3 Connect, T3 Tools and the T3 logo belong to T3 Tools, Inc. ([trademark policy](https://github.com/pingdotgg/t3code/blob/main/TRADEMARK.md)). They are named here only to say what Overhaul works with.
 
 **Libraries.** Each build carries the licenses of the libraries inside it, in `third-party-licenses.json` and `pierre-icons-LICENSE.txt` in the build folder.
+
+**Geist Mono** (https://github.com/vercel/geist-font), SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors. It is the default font of the app.
+
+**img-fx** (https://github.com/Jakubantalik/img-fx), MIT license, Copyright (c) 2026 Jakub Antalik. It draws the squares over a picture that is still on its way, with **three** (https://github.com/mrdoob/three.js), MIT license.
 
 **Inter** (https://github.com/rsms/inter) and **Outfit** (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1. The website uses both and carries their licenses in [`site/fonts`](site/fonts). The logo and its letters are our own drawing.
