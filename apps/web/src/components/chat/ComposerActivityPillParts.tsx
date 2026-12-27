@@ -1,13 +1,12 @@
 import { observeResize } from "~/lib/observeResize";
+import { TraceSignal } from "./TraceSignal";
 import "./ComposerActivityPill.css";
 
-/** The pill's working spinner. Shared with the window-wide voice indicator, which draws the same pill. */
+/** The pill's working light. Shared with the window-wide voice indicator, which draws the same pill. */
 export function ActivitySpinner() {
   return (
     <span aria-hidden data-activity="spark">
-      {Array.from({ length: 10 }, (_, i) => (
-        <i key={i} style={{ transform: `rotate(${i * 36}deg)`, opacity: 0.22 + i * 0.086 }} />
-      ))}
+      <TraceSignal pattern="busy" className="size-[15px] text-current" />
     </span>
   );
 }

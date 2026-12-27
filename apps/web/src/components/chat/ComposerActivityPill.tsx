@@ -1,3 +1,4 @@
+import { TraceSignal } from "./TraceSignal";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { ThreadStructureVisibleTurnItem } from "@t3tools/client-runtime/state/shell";
@@ -18,17 +19,11 @@ import { useGT, useMessages } from "gt-react";
 import {
   ArrowDownIcon,
   BotIcon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
-  CircleAlertIcon,
   FileDiffIcon,
-  MessageCircleQuestionMarkIcon,
-  TerminalIcon,
-  ShieldIcon,
-  ActivityIcon,
   XIcon,
 } from "~/classicIcons";
 import {
@@ -47,7 +42,6 @@ import { useHiddenThreadKeys } from "~/state/entities";
 import { textDirection } from "~/textDirection";
 import { Button, InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { Spinner } from "../ui/spinner";
 import { approvalTitle, PendingApprovalCard } from "./TimelinePendingApprovalRow";
 import { ThreadNow, type ThreadNowItem } from "./ThreadNow";
 import { AgentElapsed } from "./AgentElapsed";
@@ -729,19 +723,19 @@ export function ComposerActivityPill({
       <ThreadNow attention={attentionLine} work={background ? null : work} goal={null} />
       {tasksLabel && (
         <div data-activity="command">
-          <ActivityIcon aria-hidden />
+          <TraceSignal pattern="work" live />
           <span className="truncate">{tasksLabel}</span>
         </div>
       )}
       {step && step !== tasksLabel && (
         <div data-activity="command">
-          <ActivityIcon aria-hidden />
+          <TraceSignal pattern="work" live />
           <span className="truncate">{step}</span>
         </div>
       )}
       {command && command !== background?.preview && (
         <div data-activity="command">
-          <TerminalIcon aria-hidden />
+          <TraceSignal pattern="command" live />
           <SharedTooltipTrigger
             render={
               <code dir="ltr" className="truncate">
@@ -817,11 +811,13 @@ export function ComposerActivityPill({
               <AgentElapsed agent={toSubagentElapsedInput(row)} />
             </span>
             {row.active ? (
-              <Spinner size="xs" />
+              <TraceSignal pattern="work" live />
             ) : row.status === "completed" ? (
-              <CheckIcon />
+              <TraceSignal pattern="done" />
             ) : (
-              <CircleAlertIcon aria-label={row.status} />
+              <span role="img" aria-label={row.status} className="flex shrink-0">
+                <TraceSignal pattern="fail" className="size-3.5" />
+              </span>
             )}
           </button>
         );
@@ -927,10 +923,8 @@ export function ComposerActivityPill({
               >
                 {!cardShown ? (
                   <ComposerThreadRequestIcon request={card.request} />
-                ) : questionRequest ? (
-                  <MessageCircleQuestionMarkIcon />
                 ) : (
-                  <ShieldIcon />
+                  <TraceSignal pattern="ask" />
                 )}
                 <span className="truncate">
                   {!cardShown
@@ -1036,10 +1030,8 @@ export function ComposerActivityPill({
                       request={cardShown.request}
                       className="text-warning"
                     />
-                  ) : question ? (
-                    <MessageCircleQuestionMarkIcon className="text-warning" />
-                  ) : approval ? (
-                    <ShieldIcon className="text-warning" />
+                  ) : question || approval ? (
+                    <TraceSignal pattern="ask" className="text-warning" />
                   ) : (
                     activityIcon
                   )}

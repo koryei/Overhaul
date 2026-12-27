@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { TraceSignal } from "./TraceSignal";
+import type { TracePattern } from "./TraceSignal.logic";
 import { WorkLogButton, WorkLogRow } from "./WorkLog";
 
 export function TimelineSystemDivider(props: {
@@ -10,11 +11,10 @@ export function TimelineSystemDivider(props: {
   readonly detail?: ReactNode | null;
   readonly centerDetail?: boolean;
   readonly tone?: "neutral" | "danger";
-  readonly icon?: LucideIcon;
+  readonly mark?: TracePattern;
   readonly actionLabel?: string;
   readonly onAction?: () => void;
 }) {
-  const Icon = props.icon;
   const danger = props.tone === "danger";
   // The slot stays without an icon so the text lines up with the work rows.
   const icon = (
@@ -24,7 +24,7 @@ export function TimelineSystemDivider(props: {
         danger ? "text-destructive" : "text-icon-muted",
       )}
     >
-      {Icon ? <Icon aria-hidden className="block size-4 shrink-0 stroke-2" /> : null}
+      {props.mark ? <TraceSignal pattern={props.mark} className="text-current" /> : null}
     </span>
   );
   const inlineDetail = props.detail != null && typeof props.detail !== "string";

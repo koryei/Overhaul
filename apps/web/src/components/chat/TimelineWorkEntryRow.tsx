@@ -749,7 +749,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         >
           <ToolActivityIconView
             icon={entryToolIcon}
-            fallbackName={entryIconName}
+            fallbackName={
+              showDestructiveRowStyle && entryIconName === "circle-alert" ? "x" : entryIconName
+            }
+            live={workEntry.toolLifecycleStatus === "inProgress"}
             className="block size-4 shrink-0 stroke-2"
             muted
           />

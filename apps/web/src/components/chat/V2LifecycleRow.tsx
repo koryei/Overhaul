@@ -1,3 +1,4 @@
+import { TraceSignal } from "./TraceSignal";
 import { T, Var, msg, useGT, useMessages, type Msg } from "gt-react";
 import { textDirection } from "~/textDirection";
 import { runStopReasonLabel } from "@t3tools/client-runtime/contract-labels";
@@ -50,19 +51,8 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import {
-  BotIcon,
-  CheckIcon,
-  XIcon,
-  CircleStopIcon,
-  ArrowRightLeftIcon,
-  ArrowRightIcon,
-  EraserIcon,
-  GitForkIcon,
-  MessageSquareIcon,
-} from "~/classicIcons";
+import { BotIcon, ArrowRightIcon, MessageSquareIcon } from "~/classicIcons";
 
-import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
@@ -106,7 +96,7 @@ export function V2LifecycleRow(props: {
         wrapLabel
         icon={
           <span className="flex size-4 items-center justify-center text-icon-muted">
-            <CircleStopIcon aria-hidden className="block size-4 shrink-0 stroke-2" />
+            <TraceSignal pattern="stop" className="text-current" />
           </span>
         }
         label={
@@ -141,7 +131,7 @@ export function V2LifecycleRow(props: {
     return (
       <TimelineSystemDivider
         label={item.source.type === "run" ? gt`Forked from conversation` : gt`Conversation fork`}
-        icon={GitForkIcon}
+        mark="fork"
         actionLabel={item.source.type === "run" ? gt`Open source conversation` : gt`Open fork`}
         onAction={() => props.onOpenThread(relatedThreadId)}
       />
@@ -694,13 +684,15 @@ function SubagentTimelineLink(props: {
           <>
             <AgentElapsed agent={timing} />
             {failed ? (
-              <XIcon aria-hidden className="size-3.5 text-destructive" />
+              <TraceSignal pattern="fail" className="size-3.5 text-destructive" />
             ) : liveStatus === "completed" ? (
-              <CheckIcon aria-hidden className="size-3.5 text-success" />
+              <TraceSignal pattern="done" className="size-3.5 text-success" />
             ) : settled || liveStatus === "idle" ? (
-              <CircleStopIcon aria-hidden className="size-3.5" />
+              <TraceSignal pattern="stop" className="size-3.5" />
             ) : (
-              <Spinner size="sm" tone="muted" aria-label={statusLabel} />
+              <span role="img" aria-label={statusLabel} className="flex">
+                <TraceSignal pattern="work" live className="size-3.5" />
+              </span>
             )}
           </>
         )}
@@ -795,7 +787,7 @@ function EnvironmentHandoffRow({
 /** Marks where `/clear` or an automation started a new provider session in this thread. */
 export function FreshSessionRow() {
   const gt = useGT();
-  return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
+  return <TimelineSystemDivider label={gt`New session`} mark="fresh" />;
 }
 
 const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
@@ -840,7 +832,7 @@ export function HandoffRow(props: {
   return (
     <TimelineSystemDivider
       label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
-      icon={ArrowRightLeftIcon}
+      mark="move"
       centerDetail
       tone={props.failed ? "danger" : "neutral"}
       detail={

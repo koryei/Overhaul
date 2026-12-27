@@ -1,33 +1,14 @@
-import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { type ToolActivityIcon } from "@t3tools/contracts";
 import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
-import { use, useState } from "react";
-import { T3Wordmark } from "../T3Wordmark";
-import {
-  BotIcon,
-  BrainIcon,
-  CheckIcon,
-  CircleAlertIcon,
-  EyeIcon,
-  GlobeIcon,
-  ListTodoIcon,
-  MessageCircleIcon,
-  SearchIcon,
-  SmartphoneIcon,
-  SquarePenIcon,
-  TerminalIcon,
-  HammerIcon,
-  WrenchIcon,
-  Code2Icon,
-  XIcon,
-  ZapIcon,
-} from "~/classicIcons";
+import { type ReactNode, use, useState } from "react";
 import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
+import { TraceSignal } from "./TraceSignal";
+import { tracePattern } from "./TraceSignal.logic";
 
-export const failedToolIconClassName = "text-tool-error-icon/40";
+export const failedToolIconClassName = "text-tool-error-icon";
 
 export function toolIconAcceptsTint(toolIcon: ToolActivityIcon | undefined): boolean {
   return toolIcon === undefined;
@@ -56,35 +37,23 @@ export type WorkEntryIconName =
   | "x"
   | "zap";
 
-function BrowserAppIcon({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M8.5 19H7.2C4.4 19 3 17.5 3 14.6V7.4C3 4.5 4.5 3 7.4 3h8.2C18.5 3 20 4.5 20 7.4v2.4" />
-      <circle cx="7.4" cy="7.2" r="0.75" fill="currentColor" stroke="none" />
-      <path d="M11.2 7.2h4.3" />
-      <path d="m12.4 11.4 7.5 2.6-3.4 1.6-1.5 3.6z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 export function ToolActivityIconView(props: {
   icon: ToolActivityIcon | undefined;
   fallbackName: WorkEntryIconName;
   className: string;
   muted: boolean;
+  /** Moves light through the mark while the work runs. */
+  live?: boolean;
 }) {
-  const fallbackClassName = cn(props.className, props.muted && "opacity-70 light:brightness-60");
+  const mark = (
+    <TraceSignal
+      pattern={tracePattern(props.fallbackName)}
+      live={props.live ?? false}
+      className="text-current"
+    />
+  );
   if (!props.icon) {
-    return <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />;
+    return mark;
   }
   if (props.icon._tag === "website") {
     const { resolvedTheme } = use(TimelineRowCtx);
@@ -94,12 +63,12 @@ export function ToolActivityIconView(props: {
         key={src}
         cacheKey={src}
         src={src}
-        fallbackName={props.fallbackName}
+        fallback={mark}
         className={props.className}
         muted={props.muted}
       />
     ) : (
-      <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />
+      mark
     );
   }
   if (props.icon._tag === "themed-logo") {
@@ -113,7 +82,7 @@ export function ToolActivityIconView(props: {
         key={src}
         cacheKey={src}
         src={src}
-        fallbackName={props.fallbackName}
+        fallback={mark}
         className={props.className}
         muted={props.muted}
       />
@@ -122,7 +91,7 @@ export function ToolActivityIconView(props: {
   return (
     <NativeAppToolActivityIcon
       app={props.icon.app}
-      fallbackName={props.fallbackName}
+      fallback={mark}
       className={cn(props.className, "size-5")}
       muted={props.muted}
     />
@@ -131,7 +100,7 @@ export function ToolActivityIconView(props: {
 
 function NativeAppToolActivityIcon(props: {
   app: Extract<ToolActivityIcon, { readonly _tag: "native-app" }>["app"];
-  fallbackName: WorkEntryIconName;
+  fallback: ReactNode;
   className: string;
   muted: boolean;
 }) {
@@ -141,12 +110,7 @@ function NativeAppToolActivityIcon(props: {
     app: props.app,
   });
   if (asset._tag !== "Success") {
-    return (
-      <WorkEntryIcon
-        name={props.fallbackName}
-        className={cn(props.className, props.muted && "opacity-70 light:brightness-60")}
-      />
-    );
+    return props.fallback;
   }
   const cacheKey = getProjectFaviconCacheKey(
     activeThreadEnvironmentId,
@@ -158,7 +122,7 @@ function NativeAppToolActivityIcon(props: {
       key={cacheKey}
       cacheKey={cacheKey}
       src={asset.url}
-      fallbackName={props.fallbackName}
+      fallback={props.fallback}
       className={props.className}
       muted={props.muted}
     />
@@ -170,7 +134,7 @@ const loadedToolActivityIconSrcs = new Map<string, string>();
 function ToolActivityImageIcon(props: {
   cacheKey: string;
   src: string;
-  fallbackName: WorkEntryIconName;
+  fallback: ReactNode;
   className: string;
   muted: boolean;
 }) {
@@ -186,12 +150,7 @@ function ToolActivityImageIcon(props: {
   };
   return (
     <>
-      {displayedSrc === null ? (
-        <WorkEntryIcon
-          name={props.fallbackName}
-          className={cn(props.className, props.muted && "opacity-70 light:brightness-60")}
-        />
-      ) : null}
+      {displayedSrc === null ? props.fallback : null}
       {displayedSrc ? (
         <span
           className={cn(
@@ -228,50 +187,4 @@ function ToolActivityImageIcon(props: {
       ) : null}
     </>
   );
-}
-
-function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className: string }) {
-  switch (name) {
-    case "pull-request":
-      return <PullRequestGlyph.pullRequest className={className} aria-hidden />;
-    case "bot":
-      return <BotIcon className={className} aria-hidden />;
-    case "brain":
-      return <BrainIcon className={className} aria-hidden />;
-    case "browser":
-    case "computer":
-      return <BrowserAppIcon className={className} />;
-    case "code":
-      return <Code2Icon className={className} aria-hidden />;
-    case "device":
-      return <SmartphoneIcon className={className} aria-hidden />;
-    case "t3-code":
-      return <T3Wordmark className={className} aria-hidden />;
-    case "check":
-      return <CheckIcon className={className} aria-hidden />;
-    case "list-todo":
-      return <ListTodoIcon className={className} aria-hidden />;
-    case "circle-alert":
-      return <CircleAlertIcon className={className} aria-hidden />;
-    case "eye":
-      return <EyeIcon className={className} aria-hidden />;
-    case "globe":
-      return <GlobeIcon className={className} aria-hidden />;
-    case "hammer":
-      return <HammerIcon className={className} aria-hidden />;
-    case "search":
-      return <SearchIcon className={className} aria-hidden />;
-    case "message-circle":
-      return <MessageCircleIcon className={className} aria-hidden />;
-    case "square-pen":
-      return <SquarePenIcon className={className} aria-hidden />;
-    case "terminal":
-      return <TerminalIcon className={className} aria-hidden />;
-    case "wrench":
-      return <WrenchIcon className={className} aria-hidden />;
-    case "x":
-      return <XIcon className={className} aria-hidden />;
-    case "zap":
-      return <ZapIcon className={className} aria-hidden />;
-  }
 }

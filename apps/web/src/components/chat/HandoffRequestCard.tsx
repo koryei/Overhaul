@@ -1,3 +1,4 @@
+import { TraceSignal } from "./TraceSignal";
 import { useAtomValue } from "@effect/atom-react";
 import {
   HANDOFF_LINK_DEFAULT_ACCESS,
@@ -20,7 +21,7 @@ import {
 } from "@t3tools/contracts";
 import * as Result from "effect/Result";
 import { T, msg, useGT, useMessages } from "gt-react";
-import { CheckIcon, LockIcon, MinusIcon, MonitorUpIcon } from "~/classicIcons";
+import { MonitorUpIcon } from "~/classicIcons";
 import { useRef, useState } from "react";
 
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
@@ -56,12 +57,11 @@ export function HandoffRequestCard(props: {
       />
     );
   }
-  const Icon =
-    display.kind === "pending-elsewhere" ? LockIcon : display.accepted ? CheckIcon : MinusIcon;
+  const mark = display.kind === "pending-elsewhere" ? "wait" : display.accepted ? "done" : "stop";
   return (
     <WorkLogRow
       data-v2-item-type={props.item.type}
-      icon={<Icon className="size-3.5 text-icon-muted" aria-hidden />}
+      icon={<TraceSignal pattern={mark} className="size-3.5 text-icon-muted" />}
       label={
         <>
           {m(TITLE)} · {display.label}
