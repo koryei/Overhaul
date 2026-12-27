@@ -176,7 +176,7 @@ export function createSidebarCollisionDetection(
         let distance = Infinity;
         for (let i = from; i < to; i++) {
           const item = items[i]!;
-          // Working fills itself, so its heading takes no drop away from the Idle box above it.
+          // Working fills itself, so its heading takes no drop away from the slots around it.
           if (item.kind === "marker" && item.marker === "working-header") continue;
           const id = sidebarListItemId(item);
           const rect = rects.get(id);
@@ -351,16 +351,16 @@ export function createSidebarSortingStrategy(input: {
     marker("pinned-divider");
     if (groupsHeader && grouped.length > 0) marker("groups-header");
     projected.push(...grouped, ...needs);
+    if (working >= 0) {
+      marker("working-header");
+      projected.push(...groups.working);
+    }
     if (idleHeader) marker("idle-header");
     section(
       "active",
       groups.active.filter((item) => item.group === undefined),
     );
     if (drafts) marker("drafts");
-    if (working >= 0) {
-      marker("working-header");
-      projected.push(...groups.working);
-    }
     if (
       groups.snoozed.length > 0 ||
       ((active.section !== "snoozed" || (input.snoozedThreadCount ?? 0) > 1) &&

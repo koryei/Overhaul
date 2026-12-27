@@ -154,7 +154,7 @@ export function SidebarNav(props: {
             onClick={() => props.onViewChange(isOpen ? null : value)}
             className={cn(
               ROW_CLASS,
-              "flex h-8 w-auto flex-auto items-center justify-center gap-1 px-1 font-medium text-xs",
+              "flex h-8 w-auto flex-auto items-center justify-center gap-1 px-0.5 font-medium text-2xs",
               isOpen
                 ? sidebarRowActive
                 : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",

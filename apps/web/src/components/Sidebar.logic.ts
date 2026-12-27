@@ -457,7 +457,7 @@ function isLiveSectionMarker(marker: SidebarListMarker): boolean {
   return marker === "needs-header" || marker === "drafts" || marker === "working-header";
 }
 
-/** Idle continues the active section below Needs you, which lists between the groups and Idle. */
+/** Idle continues the active section below Needs you and Working, which list between the groups and Idle. */
 function startsActiveSection(marker: SidebarListMarker): boolean {
   return marker === "pinned-divider" || marker === "idle-header" || marker === "active-placeholder";
 }
