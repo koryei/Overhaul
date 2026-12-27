@@ -139,7 +139,7 @@ export function LookSettings() {
       />
       <SettingsRow
         {...setting("look-font")}
-        description={gt`Geist Mono, or your computer's own font. Pick any other under Typography.`}
+        description={gt`Paper Mono, or your computer's own font. Pick any other under Typography.`}
         control={
           <Choice
             label={gt`Font style`}

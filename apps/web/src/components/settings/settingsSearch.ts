@@ -411,7 +411,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "look-font",
     title: msg("Font style"),
     to: "/settings/appearance",
-    searchTerms: [msg("look typography terminal monospace geist mono system")],
+    searchTerms: [msg("look typography terminal monospace paper mono system")],
   },
   {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
