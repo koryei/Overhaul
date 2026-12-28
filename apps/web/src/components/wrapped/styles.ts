@@ -3,7 +3,7 @@ import { FRAME_PAIR_WIDTH } from "./stage";
 
 /** The story renders inside a phone app's web view too, so it carries its own stylesheet. */
 export const WRAPPED_CSS = `
-.hz-root{position:fixed;inset:0;z-index:50;overflow:hidden;background:#07080B;color:#F5F6F8;font-family:${SANS};font-optical-sizing:auto;font-feature-settings:"cv09" 1,"cv11" 1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.hz-root{position:fixed;inset:0;z-index:50;overflow:hidden;background:#07080B;color:#F5F6F8;font-family:${SANS};letter-spacing:normal;font-optical-sizing:auto;font-feature-settings:"cv09" 1,"cv11" 1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .hz-root svg{display:block}
 /* Korean breaks between words, and Japanese between phrases where the browser can find them. */
 .hz-root:lang(ko){word-break:keep-all;overflow-wrap:anywhere}

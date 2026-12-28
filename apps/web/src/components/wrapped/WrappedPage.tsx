@@ -72,6 +72,7 @@ function StartSlide({
       className="absolute inset-0 overflow-hidden px-[clamp(24px,4.4vw,88px)]"
       style={{
         fontFamily: SANS,
+        letterSpacing: "normal",
         background: ENDING.bg,
         color: ENDING.ink,
         ...cssVars({

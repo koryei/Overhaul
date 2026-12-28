@@ -43,9 +43,8 @@ Not carried over: refurnish's _pinned groups_ (move a section up instead).
 - [x] Merged into `main`, the default branch
 - [x] Released as 1.0.0
 - [x] Runs in the desktop app on a Mac
-- [ ] T3 Code Wrapped 2026, on the branch `feat/wrapped-new-design` (2026-12-27): tried in a headless
-      browser at desktop and phone size against 0.1.18-nightly.20261226.6805, not yet merged or tried
-      on a Mac
+- [x] T3 Code Wrapped 2026, merged on 2026-12-27: tried in a headless browser at desktop and phone
+      size against 0.1.18-nightly.20261226.6805, not yet tried on a Mac
 
 ## Wrapped (2026-12-25)
 
@@ -76,7 +75,7 @@ new, leave what only restyles refurnish.
 | Limit cards, dithered bars and Usage chart | Taken on 2026-12-26 at the user's request, over refurnish's meters |
 | New Settings, status pill                  | Left out: they replace refurnish's versions                        |
 | Dot marks, image mosaic                    | Taken on 2026-12-27 at the user's request                          |
-| Geist Mono as the default font             | Taken on 2026-12-27, then replaced by the narrower M PLUS Code     |
+| Geist Mono as the default font             | Taken on 2026-12-27, then replaced by JetBrains Mono, see below    |
 | Signed builds and automatic updates        | Left out: Overhaul promises that nothing updates by itself         |
 
 The sidebar follows Better T3's redesign, with these differences:
@@ -90,6 +89,10 @@ Every new look can be turned off, since 2026-12-27. Settings > Appearance > Look
 marks, squares and font (`apps/web/src/interfaceLook.ts`), and the sidebar's Customize panel holds
 what a row shows and where Working lists. The look is saved on the device, because T3 Code's own
 settings file drops fields it does not know. The font uses T3 Code's own setting.
+
+The default font is JetBrains Mono, with its letters about 4% closer together in the interface and at
+their own spacing in code. Tried before it on 2026-12-27: Geist Mono, Paper Mono (too wide, it cut
+off names in the sidebar) and M PLUS Code (narrow, but its round letters looked childish).
 
 ## Batches
 
