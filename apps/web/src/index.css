@@ -2637,7 +2637,14 @@ code {
   }
 }
 
-/* Diagnostics-style tables: row separators only, and a scroll-fade container
+.chat-markdown .chat-markdown-table-container {
+  position: relative;
+  overflow: clip;
+  border: 1px solid color-mix(in srgb, var(--contrast-border) 60%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+/* Framed tables: a tinted heading row, row separators, and a scroll-fade container
    for horizontal overflow. Cells wrap and the table fits its lane. The root
    chat-markdown wrapping rules (overflow-wrap: anywhere) would let columns
    shrink to single characters, so restore word-boundary wrapping: the min
@@ -2651,8 +2658,7 @@ code {
   font-size: 0.875rem;
 }
 
-/* Top-aligned so wrapped rows share a first line, and the outer columns sit
-   flush with the surrounding prose. */
+/* Top-aligned so wrapped rows share a first line. */
 .chat-markdown th,
 .chat-markdown td {
   padding: 0.45rem 0.75rem;
@@ -2661,21 +2667,20 @@ code {
   vertical-align: top;
 }
 
-.chat-markdown :is(th, td):first-child {
-  padding-inline-start: 0;
-}
-
-.chat-markdown :is(th, td):last-child {
-  padding-inline-end: 0;
+/* The copy button sits over the end of the heading row. */
+.chat-markdown th:last-child {
+  padding-inline-end: 2.5rem;
 }
 
 .chat-markdown thead th {
   border-bottom: 1px solid color-mix(in srgb, var(--contrast-border) 60%, transparent);
   padding-block: 0.55rem;
-  font-weight: 600;
+  background: color-mix(in srgb, var(--contrast-foreground) 4%, transparent);
+  color: var(--muted-foreground);
+  font-weight: 500;
 }
 
-.chat-markdown tbody td {
+.chat-markdown tbody tr:not(:last-child) td {
   border-bottom: 1px solid color-mix(in srgb, var(--contrast-border) 60%, transparent);
 }
 
