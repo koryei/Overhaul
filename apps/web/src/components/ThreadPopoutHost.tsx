@@ -303,10 +303,12 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
             <SharedTooltipProvider>
               <ComposerHandleContext value={composerRef}>
                 {isListOpen ? <WindowThreadList popout={popout} /> : null}
-                <WindowCommands popout={popout} />
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                   <PopoutContent popout={popout} />
                 </div>
+                {/* After the chat: Electron lets a later title bar's drag area take this button's
+                    clicks, whatever their z-index. */}
+                <WindowCommands popout={popout} />
               </ComposerHandleContext>
             </SharedTooltipProvider>
           </PortalContainerContext>

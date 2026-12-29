@@ -865,6 +865,9 @@ it("gives another window its own thread list, which leaves the main window where
     view.document.querySelector<HTMLButtonElement>('button[aria-label="Toggle main sidebar"]')!;
   await act(async () => toggle().click());
   expect(view.document.querySelector('nav[aria-label="Threads"]')).toBeNull();
+  // Electron gives a click to whichever comes last, the title bar's drag area or the button.
+  const titleBar = view.document.querySelector("header")!;
+  expect(titleBar.compareDocumentPosition(toggle())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   await act(async () => toggle().click());
 
   // A thread has one chat. Taking the main window's thread leaves a way back there.

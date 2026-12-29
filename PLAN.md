@@ -104,6 +104,8 @@ off names in the sidebar) and M PLUS Code (narrow, but its round letters looked 
   with a thread; both can hide the list and change threads. The Labs setting is gone.
 - It lists captains and open threads, not the whole sidebar, and other pages open in the main window.
 - Windows come back at the next start with their thread, size and place, saved on the device.
+- The button that shows the list is drawn after the chat. Drawn before it, the desktop app gave its
+  clicks to the title bar, and a hidden list could not come back (fixed 2026-12-29).
 - In a browser it opens the app again in a second window.
 - Tested in headless Chromium. Size and place were tried in Electron 44.12.2 without a real screen.
 - No shortcut opens a window yet: T3 Code's server rejects commands it does not know.
