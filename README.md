@@ -62,7 +62,7 @@ It brings together the interface of [refurnish](https://github.com/maria-rcks/re
 
 **What Overhaul adds**
 
-- **As many windows as you want.** **New window**, above Settings on the left, opens another window with its own thread list, so you can work on two screens at once.
+- **As many windows as you want.** **New window**, above Settings on the left, opens another window with its own threads, so you can work on two screens at once. Your windows come back when you reopen the app.
 - Captains drawn with refurnish's own headings, icons and marks, in light, dark and custom themes.
 - Sections that can do what thread groups could: settle or snooze everything, or pick the project for a new thread.
 - Threads that wait for you come first in their section.

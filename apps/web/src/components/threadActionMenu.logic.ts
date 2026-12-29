@@ -533,7 +533,7 @@ function buildThreadMenuItems(
               id: "popout" as const,
               label: state.isPoppedOut
                 ? resolve(msg("Return to main window"))
-                : resolve(msg("Pop out into window")),
+                : resolve(msg("Open in new window")),
               icon: state.isPoppedOut ? "square-arrow-down-left" : "square-arrow-out-up-right",
             },
           ]

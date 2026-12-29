@@ -1,18 +1,21 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedProjectRef } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { useEffect, type ReactNode } from "react";
 
-import { SquarePenIcon } from "~/classicIcons";
+import { PanelLeftCloseIcon, PanelLeftIcon, SquarePenIcon } from "~/classicIcons";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { isRichTextBoldShortcut, shortcutLabelForCommand } from "../keybindings";
 import { cn } from "../lib/utils";
 import { registerCommands } from "../shortcuts/dispatcher";
 import { useProjects, useQuietThreadShell, useVisibleThreadShells } from "../state/entities";
-import { showThreadInPopout, type ThreadPopout } from "../threadPopoutStore";
+import { primaryServerKeybindingsAtom } from "../state/server";
+import { showThreadInPopout, togglePopoutList, type ThreadPopout } from "../threadPopoutStore";
 import { PresenceBadge } from "./captains/CaptainCard";
 import { useLastVisited } from "./captains/CaptainSidebar";
 import {
@@ -29,6 +32,7 @@ import { RelativeTimeLabel, sidebarRowActive, sidebarRowIdle } from "./sidebar/S
 import { Button } from "./ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "./ui/menu";
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 /** Starts a thread in this window, and never moves the main one. */
@@ -99,6 +103,68 @@ function ListHeading({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/** The keys a window runs itself, and the button that shows or hides its list. */
+export function WindowCommands({ popout }: { readonly popout: ThreadPopout }) {
+  const gt = useGT();
+  const { name, isListOpen, threadRef, window: view } = popout;
+  const { currentProjectRef, start } = useNewThreadInWindow(popout);
+  const shortcut = shortcutLabelForCommand(
+    useAtomValue(primaryServerKeybindingsAtom),
+    "sidebar.toggle",
+  );
+  const label = shortcut ? gt`Toggle main sidebar (${{ shortcut }})` : gt`Toggle main sidebar`;
+
+  const startHere = useStableCallback((event: KeyboardEvent) => {
+    if (currentProjectRef === null) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) void start(currentProjectRef);
+  });
+  const toggleList = useStableCallback((event: KeyboardEvent) => {
+    // The composer bolds selected text with the same keys.
+    if (isRichTextBoldShortcut(event, view.getSelection())) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat && threadRef !== null) togglePopoutList(name);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this window's keys with the shortcut dispatcher
+  useEffect(() => {
+    const stopNewThread = registerCommands(
+      { "chat.new": startHere, "chat.newLocal": startHere },
+      { view },
+    );
+    // Capture phase, so the key also leaves the terminal and the composer.
+    const stopToggle = registerCommands({ "sidebar.toggle": toggleList }, { view, capture: true });
+    return () => {
+      stopNewThread();
+      stopToggle();
+    };
+  }, [view, startHere, toggleList]);
+
+  // Without a thread there is only the list, so there is nothing to hide it for.
+  if (threadRef === null) return null;
+  return (
+    <div className="absolute top-0 left-(--workspace-controls-left) z-10 flex h-(--workspace-topbar-height) items-center">
+      <SharedTooltipTrigger
+        render={
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-(--workspace-titlebar-control-size)! [-webkit-app-region:no-drag]"
+            aria-label={gt`Toggle main sidebar`}
+            aria-pressed={isListOpen}
+            onClick={() => togglePopoutList(name)}
+          >
+            {isListOpen ? <PanelLeftCloseIcon /> : <PanelLeftIcon />}
+          </Button>
+        }
+        label={label}
+        side="bottom"
+      />
+    </div>
+  );
+}
+
 /** The thread list of a window that is not the main one: captains first, then every open thread. */
 export function WindowThreadList({ popout }: { readonly popout: ThreadPopout }) {
   const gt = useGT();
@@ -106,7 +172,7 @@ export function WindowThreadList({ popout }: { readonly popout: ThreadPopout }) 
   const threads = useVisibleThreadShells();
   const projects = useProjects().filter((project) => project.archivedAt == null);
   const lastVisited = useLastVisited();
-  const { currentProjectRef, start } = useNewThreadInWindow(popout);
+  const { start } = useNewThreadInWindow(popout);
 
   const { captains } = partitionSidebar(threads, { now, showsInWorking: () => false });
   const captainKeys = new Set(captains.map((captain) => captain.key));
@@ -119,22 +185,6 @@ export function WindowThreadList({ popout }: { readonly popout: ThreadPopout }) 
       (project) =>
         project.environmentId === thread.environmentId && project.id === thread.projectId,
     );
-
-  const startHere = useStableCallback((event: KeyboardEvent) => {
-    if (currentProjectRef === null) return false;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) void start(currentProjectRef);
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this window's new-thread keys with the shortcut dispatcher
-  useEffect(
-    () =>
-      registerCommands(
-        { "chat.new": startHere, "chat.newLocal": startHere },
-        { view: popout.window },
-      ),
-    [popout.window, startHere],
-  );
 
   const row = (thread: EnvironmentThreadShell, icon: ReactNode) => {
     const key = threadKeyOf(thread);
@@ -219,7 +269,7 @@ export function WindowThreadList({ popout }: { readonly popout: ThreadPopout }) 
   );
 }
 
-/** A window with a thread list, before the user picks a thread. */
+/** A window before the user picks a thread. */
 export function NoThreadInWindow() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">

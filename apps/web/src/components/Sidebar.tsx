@@ -1249,7 +1249,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
-  const threadPopoutWindowsEnabled = useClientSettings((s) => s.threadPopoutWindowsEnabled);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const {
     settleThread,
@@ -3843,8 +3842,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     readCanMoveThreads(threadRef.environmentId),
                   canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                   canRename: !fromSearch,
-                  // With Labs off, an open window still offers its way back.
-                  canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
+                  canPopout: threadPopoutsSupported,
                   isPoppedOut: wasPoppedOut,
                   ...(threadKey === routeThreadKey
                     ? { shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command) }

@@ -60,7 +60,6 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { titleRegenerationToast } from "../threadTitleRegenerationToast";
 import { newMessageId } from "~/lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { getClientSettings } from "../../hooks/useSettings";
 import { eventDocument, useOwnerWindow } from "../../lib/ownerWindow";
 import { popOutThread, useReturnToMainWindow } from "../../threadPopoutActions";
 import { threadPopoutsSupported } from "../../threadPopoutStore";
@@ -810,8 +809,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
         return false;
       // An unsent draft has no thread to move.
       if (!threadPopoutsSupported || !activeThreadShell || !activeThreadRef) return false;
-      if (returnToMainWindow === null && !getClientSettings().threadPopoutWindowsEnabled)
-        return false;
       if (event.repeat) return;
       if (returnToMainWindow) returnToMainWindow();
       else popOutThread(activeThreadRef, messages);

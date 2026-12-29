@@ -66,7 +66,7 @@ panel.
 
 A pop-out shows one thread's whole workspace: header, thread details, terminal and right panel.
 `ChatView` has three cases. The main window's chat follows the route and takes app-wide actions. A
-pop-out's chat is pinned to its thread and draws the same workspace. A side chat leaves its panels
+pop-out's chat shows its own window's thread and draws the same workspace. A side chat leaves its panels
 to its parent. A pop-out's panel leaves out the tabs that hold another conversation; they stay
 stored for the thread's return. Code that opens such a tab checks `isThreadPoppedOut()` first and
 opens the conversation's own page instead, or the click shows nothing.
@@ -79,14 +79,18 @@ only the thread's own window can show it, so `openAssistantCitation` gives the q
 window from either origin and leaves the clicking window where it is.
 
 The app has one router, and its location is what the main window shows. A pop-out gets a router
-whose `navigate` asks for a place to be shown: in the window of the thread it names, or else in
-the main window, which comes to the front. Nothing a pop-out does on its own thread changes the
+whose `navigate` asks for a place to be shown: a thread in the window that has it, or
+else in the pop-out itself, and any other page in the main window, which comes to the front. Nothing a pop-out does on its own thread changes the
 route, so its quote links are kept in `threadPopoutStore`, not in the URL.
 
-A window with a thread list (**New window**) is a pop-out whose thread can change or be empty. It
-is found by `name`, never by `key`, which follows the thread. Its router opens threads and drafts in
-that window, and `closeThreadPopout()` empties it where a one-thread pop-out closes. It draws its
-own short list: the main sidebar reads the route and the main window's sidebar state.
+A pop-out can change its thread or be empty. It is found by `name`, never by `key`, which follows
+the thread. It draws its own short thread list, because the main sidebar reads the route and the
+main window's sidebar state.
+
+[`windowArrangement.ts`](../../apps/web/src/windowArrangement.ts) reopens the windows of the last
+session. Quitting closes every window, which looks the same as the user closing them, so changes are
+saved after a delay that a quitting app does not reach. The desktop app forces its own size on a new
+window but keeps the position, so the size is set once the window is open.
 
 It is desktop only. All of the app's code runs in the main page, and Chromium stops the frames,
 timers and resize observers of a page that is covered, minimized or in a background tab, which

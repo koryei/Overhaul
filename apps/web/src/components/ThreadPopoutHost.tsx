@@ -36,19 +36,22 @@ import {
   revealThreadPopout,
   showThreadInPopout,
   showThreadPopoutCitation,
+  threadPopoutsSupported,
   useThreadPopoutStore,
   type PopoutThread,
   type ThreadPopout,
 } from "../threadPopoutStore";
+import { startWindowArrangement } from "../windowArrangement";
 import type { ChatComposerHandle } from "./chat/ChatComposer";
 import { startReferenceDrag } from "./chat/referenceDrag";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
-import { NoThreadInWindow, WindowThreadList } from "./ThreadListWindow";
+import { NoThreadInWindow, WindowCommands, WindowThreadList } from "./ThreadListWindow";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { PortalContainerContext } from "./ui/portal-container";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
+import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 /** The thread or draft a place in the app shows, or null for any other page. */
 function popoutThreadAt(router: AppRouter, pathname: string): PopoutThread | null {
@@ -67,8 +70,8 @@ function popoutThreadAt(router: AppRouter, pathname: string): PopoutThread | nul
 /**
  * The router as a pop-out's chat uses it. The app has one router, and its location is what the
  * main window shows, so a pop-out never follows it. Going somewhere from a pop-out is a request
- * to show that place: in the window of the thread it names, in this window if it has a thread
- * list, or else in the main window, which comes to the front.
+ * to show that place: a thread in the window that has it, or else in this one, and any other page
+ * in the main window, which comes to the front.
  */
 function createPopoutRouter(router: AppRouter, popoutName: string): AppRouter {
   const navigate = (options: NavigateOptions) => {
@@ -81,9 +84,7 @@ function createPopoutRouter(router: AppRouter, popoutName: string): AppRouter {
       revealThreadPopout(target.threadRef);
       return Promise.resolve();
     }
-    const thread = popouts.find((popout) => popout.name === popoutName)?.hasThreadList
-      ? popoutThreadAt(router, location.pathname)
-      : null;
+    const thread = popoutThreadAt(router, location.pathname);
     if (thread === null) {
       void window.desktopBridge?.revealWindow();
       return router.navigate(options);
@@ -100,6 +101,7 @@ function createPopoutRouter(router: AppRouter, popoutName: string): AppRouter {
 }
 
 // The app-wide commands a pop-out has no place for. Their keys bring the main window forward.
+// `WindowCommands` has the ones a pop-out runs itself.
 const MAIN_WINDOW_COMMANDS = [
   "commandPalette.toggle",
   "filePicker.toggle",
@@ -108,22 +110,13 @@ const MAIN_WINDOW_COMMANDS = [
   "usage.open",
 ] as const satisfies ReadonlyArray<KeybindingCommand>;
 
-// A window with a thread list starts the thread itself, in `WindowThreadList`.
-const NEW_THREAD_COMMANDS = [
-  "chat.new",
-  "chat.newLocal",
-] as const satisfies ReadonlyArray<KeybindingCommand>;
-
 /**
  * A pop-out window's own keys and focus: moving between its areas, and the app-wide commands,
  * which run in the main window. The chat registers its thread's commands itself.
  */
-function startPopoutWindow(view: Window, hasThreadList: boolean): () => void {
+function startPopoutWindow(view: Window): () => void {
   const commands: CommandHandlers = {};
-  const mainWindowCommands = hasThreadList
-    ? MAIN_WINDOW_COMMANDS
-    : [...MAIN_WINDOW_COMMANDS, ...NEW_THREAD_COMMANDS];
-  for (const command of mainWindowCommands) {
+  for (const command of MAIN_WINDOW_COMMANDS) {
     commands[command] = (event) => {
       if (!runMainWindowCommand(command, event)) return false;
       void window.desktopBridge?.revealWindow();
@@ -179,21 +172,22 @@ function PopoutThreadChat({
     threadKey(threadRef),
   );
   // The thread route leaves a thread for the same reasons.
-  const gone =
-    hidden ||
-    resolveThreadRouteRenderState({
-      bootstrapComplete: isThreadRouteSnapshotAuthoritative(shellStatus),
-      serverThreadExists: shell !== null,
-      serverThreadDeleted: shell?.deletedAt != null,
-      unlistedThreadDetail: unlistedDetail,
-      draftThreadExists: hasDraft,
-    }) === "missing";
+  const renderState = resolveThreadRouteRenderState({
+    bootstrapComplete: isThreadRouteSnapshotAuthoritative(shellStatus),
+    serverThreadExists: shell !== null,
+    serverThreadDeleted: shell?.deletedAt != null,
+    unlistedThreadDetail: unlistedDetail,
+    draftThreadExists: hasDraft,
+  });
+  const gone = hidden || renderState === "missing";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- takes the thread out of its native window once it is deleted, archived or hidden by a tag filter
   useEffect(() => {
     if (gone) closeThreadPopout(threadRef);
   }, [gone, threadRef]);
 
   if (gone) return null;
+  // A window that reopens with the app waits for its machine, like the main window does.
+  if (renderState === "loading" && shell === null) return <WorkspacePageHeader electron />;
   return (
     <>
       {/* React moves a title to the head of the document it is drawn in: the native window's name. */}
@@ -208,7 +202,7 @@ function PopoutThreadChat({
   );
 }
 
-/** A thread that was not sent yet. Only a window with a thread list shows one. */
+/** A thread that was not sent yet. */
 function PopoutDraftChat({
   popout,
   threadRef,
@@ -279,19 +273,26 @@ function PopoutContent({ popout }: { readonly popout: ThreadPopout }) {
 }
 
 function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
-  const { hasThreadList } = popout;
+  const isListOpen = popout.isListOpen || popout.threadRef === null;
   const router = useRouter();
   const [popoutRouter] = useState(() => createPopoutRouter(router, popout.name));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts the pop-out window's key scopes and area focus, and stops them when it closes
-  useEffect(() => startPopoutWindow(popout.window, hasThreadList), [popout.window, hasThreadList]);
+  useEffect(() => startPopoutWindow(popout.window), [popout.window]);
   const panelAnimations = usePanelAnimationSettings();
   const composerRef = useRef<ChatComposerHandle | null>(null);
 
   return createPortal(
     <div
-      className="flex h-dvh min-h-0 bg-background text-foreground"
+      className="relative flex h-dvh min-h-0 bg-background text-foreground [[data-popout-window-buttons]_&]:[--workspace-controls-left:var(--desktop-window-controls-inset,90px)]"
+      data-window-list={isListOpen ? "open" : "closed"}
       data-panel-animations={panelAnimations.active ? "true" : "false"}
-      style={{ "--panel-animation-duration": `${panelAnimations.durationMs}ms` } as CSSProperties}
+      style={
+        {
+          "--panel-animation-duration": `${panelAnimations.durationMs}ms`,
+          "--workspace-titlebar-content-left":
+            "calc(var(--workspace-controls-left) + var(--workspace-titlebar-control-size) + var(--workspace-titlebar-control-gap))",
+        } as CSSProperties
+      }
     >
       <RouterContextProvider router={popoutRouter}>
         <OwnerWindowContext value={popout.window}>
@@ -299,7 +300,8 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
             <ConfirmDialogHost />
             <SharedTooltipProvider>
               <ComposerHandleContext value={composerRef}>
-                {hasThreadList ? <WindowThreadList popout={popout} /> : null}
+                {isListOpen ? <WindowThreadList popout={popout} /> : null}
+                <WindowCommands popout={popout} />
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                   <PopoutContent popout={popout} />
                 </div>
@@ -316,8 +318,17 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
 /** Draws every other window of the app. */
 export function ThreadPopoutHost() {
   const popouts = useThreadPopoutStore((state) => state.popouts);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the native windows when a route without the app shell, such as /connect, unmounts this host
-  useEffect(() => closeAllThreadPopouts, []);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reopens the last session's native windows, and closes them when a route without the app shell, such as /connect, unmounts this host
+  useEffect(() => {
+    const stopArrangement = threadPopoutsSupported
+      ? startWindowArrangement(() => import("./threadPopoutChat"))
+      : null;
+    return () => {
+      // First, so the windows the app closes here open again next time.
+      stopArrangement?.();
+      closeAllThreadPopouts();
+    };
+  }, []);
   return popouts.map((popout) => <ThreadPopoutWindow key={popout.name} popout={popout} />);
 }
 

@@ -30,11 +30,14 @@ import { getRouter } from "~/router";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
 import {
+  closeAllThreadPopouts,
+  closeThreadPopout,
   openThreadListWindow,
   openThreadPopout,
   threadPopoutWindow,
   useThreadPopoutStore,
 } from "~/threadPopoutStore";
+import { startWindowArrangement } from "~/windowArrangement";
 import {
   ENVIRONMENT_ID,
   PROJECT_ID,
@@ -734,6 +737,13 @@ it("gives another window its own thread list, which leaves the main window where
   expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
   await expect.element(mainAnswer).toBeVisible();
 
+  // The list can make room for the chat, and comes back.
+  const toggle = () =>
+    view.document.querySelector<HTMLButtonElement>('button[aria-label="Toggle main sidebar"]')!;
+  await act(async () => toggle().click());
+  expect(view.document.querySelector('nav[aria-label="Threads"]')).toBeNull();
+  await act(async () => toggle().click());
+
   // A thread has one chat. Taking the main window's thread leaves a way back there.
   await openRow(first.title);
   await vi.waitFor(() => expect(content()).toContain(`Answer 0 for ${first.id}.`));
@@ -761,6 +771,47 @@ it("gives another window its own thread list, which leaves the main window where
     expect(view.document.querySelector('[contenteditable="true"]')).not.toBeNull(),
   );
   expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
+});
+
+it("reopens the windows of the last session, except one the user closed", async () => {
+  const thread = threadWithHistory("window-restored", 1);
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const loadChat = () => import("./threadPopoutChat");
+  const popouts = () => useThreadPopoutStore.getState().popouts;
+  const savedWindows = () =>
+    JSON.parse(localStorage.getItem("t3code:open-windows:v1") ?? "[]") as Array<unknown>;
+
+  const stopFirst = startWindowArrangement(loadChat);
+  await openThreadPopout(threadRef, loadChat);
+  await openThreadListWindow(loadChat);
+  await vi.waitFor(() => expect(savedWindows()).toHaveLength(2), { timeout: 3_000 });
+
+  // Quitting closes every window, and must not count as the user closing them.
+  stopFirst();
+  closeAllThreadPopouts();
+  expect(popouts()).toHaveLength(0);
+  const stopSecond = startWindowArrangement(loadChat);
+  await vi.waitFor(() => expect(popouts()).toHaveLength(2), { timeout: 5_000 });
+  await vi.waitFor(() =>
+    expect(threadPopoutWindow(threadRef)?.document.body.textContent).toContain(
+      `Answer 0 for ${thread.id}.`,
+    ),
+  );
+
+  closeThreadPopout(threadRef);
+  await vi.waitFor(() => expect(savedWindows()).toHaveLength(1), { timeout: 3_000 });
+  stopSecond();
 });
 
 it("returns focus to the pop-out composer when one of its menus closes", async () => {
