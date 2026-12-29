@@ -19,7 +19,8 @@ import { buildThreadRouteParams } from "../threadRoutes";
 import { closeThreadTabs, useThreadTabKeys } from "../threadTabs";
 import { PresenceBadge } from "./captains/CaptainCard";
 import { useLastVisited } from "./captains/CaptainSidebar";
-import { isOpen, threadKeyOf, threadPresence } from "./captains/captains.logic";
+import { captainLookOf, isOpen, threadKeyOf, threadPresence } from "./captains/captains.logic";
+import { PixelAvatar } from "./captains/PixelAvatar";
 import { ProjectFavicon } from "./ProjectFavicon";
 import { Button } from "./ui/button";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -152,6 +153,7 @@ export function ThreadTabs(props: {
             );
           }
           if (!shell) return null;
+          const look = captainLookOf(shell);
           const project = projects.find(
             ({ environmentId, id }) =>
               environmentId === shell.environmentId && id === shell.projectId,
@@ -175,7 +177,11 @@ export function ThreadTabs(props: {
                 label={<div dir={textDirection(shell.title)}>{shell.title}</div>}
                 side="bottom"
               >
-                {project ? <ProjectFavicon project={project} className="size-4 shrink-0" /> : null}
+                {look ? (
+                  <PixelAvatar look={look} className="size-5.25" />
+                ) : project ? (
+                  <ProjectFavicon project={project} className="size-4 shrink-0" />
+                ) : null}
                 <span className="min-w-0 truncate" dir={textDirection(shell.title)}>
                   {shell.title}
                 </span>

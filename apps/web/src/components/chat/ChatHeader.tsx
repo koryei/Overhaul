@@ -30,7 +30,9 @@ import { Badge } from "../ui/badge";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
-import { useProjects } from "../../state/entities";
+import { useProjects, useQuietThreadShell } from "../../state/entities";
+import { captainLookOf } from "../captains/captains.logic";
+import { PixelAvatar } from "../captains/PixelAvatar";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -102,6 +104,7 @@ export const ChatHeader = memo(function ChatHeader({
     : undefined;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
+  const activeThreadShell = useQuietThreadShell(activeThreadRef);
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -226,12 +229,14 @@ export const ChatHeader = memo(function ChatHeader({
   };
   // With tabs, the button after them starts the thread and the icon only names the project.
   const startsThreadFromIcon = onNewThreadInProject !== undefined && !showsTabs;
+  const captainLook =
+    activeThreadShell && !startsThreadFromIcon ? captainLookOf(activeThreadShell) : null;
   const breadcrumb = (
     <WorkspaceBreadcrumb
       ariaLabel={gt`Thread breadcrumb`}
       className="flex-1 overflow-clip [overflow-clip-margin:2px] [&>ol]:gap-1.5"
     >
-      {activeProject && (!activeProject.isScratch || onNewThreadInProject) ? (
+      {activeProject && (captainLook || !activeProject.isScratch || onNewThreadInProject) ? (
         <WorkspaceBreadcrumbItem>
           <SharedTooltipTrigger
             render={
@@ -252,7 +257,11 @@ export const ChatHeader = memo(function ChatHeader({
                 : activeProjectName
             }
           >
-            <ProjectFavicon project={activeProject} className="size-4" />
+            {captainLook ? (
+              <PixelAvatar look={captainLook} className="size-5.25" />
+            ) : (
+              <ProjectFavicon project={activeProject} className="size-4" />
+            )}
           </SharedTooltipTrigger>
         </WorkspaceBreadcrumbItem>
       ) : null}

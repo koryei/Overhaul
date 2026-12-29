@@ -114,6 +114,10 @@ export const lookOf = (group: ThreadGroup): CaptainLook =>
     ? { name: group.icon.name, color: group.icon.color }
     : { name: group.id, color: "indigo" };
 
+/** The face of a captain's own thread, or null for any other thread. */
+export const captainLookOf = (thread: Thread): CaptainLook | null =>
+  thread.group && leadsOwnGroup(thread) ? lookOf(thread.group) : null;
+
 const isOwnRow = (thread: Thread) =>
   thread.archivedAt === null &&
   thread.deletedAt === null &&
