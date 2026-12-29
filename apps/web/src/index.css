@@ -236,16 +236,26 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* Without the sidebar the page card would cut through the macOS buttons. They keep their row to
-   themselves, and the whole card, header included, starts below it. */
+/* Without the sidebar the page card would cut through the macOS buttons, which end 68px in. The
+   rail widens to clear them, so the header and its tabs share their row. Without a rail there is
+   nothing to widen, and the card starts below them. */
 [data-workspace-frame][data-page-style="rounded"][data-window-buttons]:is(
     [data-sidebar-state="collapsed"]:not([data-sidebar-drag-state="expanded"]),
     [data-sidebar-drag-state="collapsed"]
   ) {
   @variant md {
-    --workspace-card-top: var(--window-titlebar-height);
-    --workspace-titlebar-content-start: var(--workspace-gutter-start);
+    &[data-page-links="left"] {
+      --navigation-rail-width: 76px;
+    }
+    &[data-page-links="bottom"] {
+      --workspace-card-top: var(--window-titlebar-height);
+      --workspace-titlebar-content-start: var(--workspace-gutter-start);
+    }
   }
+}
+
+[data-workspace-frame][data-panel-animations="true"] [data-navigation-rail] {
+  transition: width var(--panel-animation-duration) var(--ease-out);
 }
 
 /* The page's buttons are fixed to the window, so they follow the card on their own. */

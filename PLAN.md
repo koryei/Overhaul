@@ -123,6 +123,10 @@ off names in the sidebar) and M PLUS Code (narrow, but its round letters looked 
 - The first look asks after T3 Code's own setup, once on each device, also for people who already
   use Overhaul. "Keep what I have" changes nothing.
 
+- On macOS with the sidebar closed, the icon rail widens past the window buttons, so the tabs
+  share their row. With page links at the bottom there is no rail, and the card starts below the
+  buttons as before. Checked in headless Chromium with stand-in buttons, not on a Mac.
+
 ## Batches
 
 1. **Port Captains onto refurnish.** Captains' patches do not apply cleanly (the sidebar
