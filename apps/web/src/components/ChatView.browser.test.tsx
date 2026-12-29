@@ -18,6 +18,7 @@ import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
+import { captainGroup } from "~/components/captains/captains.logic";
 import { AppRoot } from "~/AppRoot";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
@@ -693,6 +694,93 @@ it("/side in a thread pop-out starts nothing and keeps the draft", async () => {
   );
   expect(dispatchedCommands().map((sent) => sent.type)).not.toContain("message.dispatch");
   expect(readComposerDraftPrompt(threadRef)).toBe(prompt);
+});
+
+it("keeps opened threads as tabs, and closing the open one moves to its neighbor", async () => {
+  localStorage.removeItem("t3code:thread-tabs:v1");
+  await page.viewport(1280, 800);
+  const threads = ["tab-first", "tab-second", "tab-third"].map((id) => threadWithHistory(id, 1));
+  using _environment = installFakeEnvironment(threads, { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${threads[0]!.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const tabs = page.getByRole("list", { name: "Open threads" });
+  const titles = () =>
+    [...tabs.element().querySelectorAll("[data-thread-tab]")].map(
+      (tab) => threads.find((thread) => tab.textContent?.includes(thread.title))?.title,
+    );
+  const answer = (index: number) => page.getByText(`Answer 0 for ${threads[index]!.id}.`);
+  await expect.element(answer(0)).toBeVisible();
+  for (const thread of threads.slice(1)) {
+    await router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: ENVIRONMENT_ID, threadId: thread.id },
+    });
+  }
+  const [first, second, third] = threads.map((thread) => thread.title);
+  await vi.waitFor(() => expect(titles()).toEqual([first, second, third]));
+
+  // Going back to an open thread leaves the tabs where they are.
+  await userEvent.click(tabs.getByRole("button", { name: second!, exact: true }));
+  await expect.element(answer(1)).toBeVisible();
+  expect(titles()).toEqual([first, second, third]);
+
+  await userEvent.click(tabs.getByRole("button", { name: `Close ${second}` }));
+  await expect.element(answer(2)).toBeVisible();
+  await vi.waitFor(() => expect(titles()).toEqual([first, third]));
+});
+
+it("shows the chief of staff on the island, which opens its chat and then steps aside", async () => {
+  localStorage.setItem("t3code:interface-look:v1", JSON.stringify({ chiefIsland: true }));
+  await page.viewport(1280, 800);
+  const chiefThread = threadWithHistory("island-chief", 1);
+  const chief = {
+    ...chiefThread,
+    title: "Chief of staff",
+    group: captainGroup(chiefThread.id, {
+      name: "Chief of staff",
+      role: "Runs the other captains",
+      look: { name: "compass", color: "indigo" },
+      section: null,
+    }),
+  };
+  const other = threadWithHistory("island-other", 1);
+  using _environment = installFakeEnvironment([chief, other], {
+    settings: { threadGroupsEnabled: true },
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${other.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const island = page.getByRole("region", { name: "Chief of staff" });
+  const pill = island.getByRole("button", { name: /^Chief of staff/ });
+  await userEvent.click(pill);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "true");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(pill).toHaveAttribute("aria-expanded", "false");
+
+  await userEvent.click(pill);
+  await userEvent.click(island.getByRole("button", { name: /Open$/ }));
+  await expect.element(page.getByText("Answer 0 for island-chief.")).toBeVisible();
+  await expect.element(island).not.toBeInTheDocument();
+  localStorage.removeItem("t3code:interface-look:v1");
 });
 
 it("gives another window its own thread list, which leaves the main window where it is", async () => {

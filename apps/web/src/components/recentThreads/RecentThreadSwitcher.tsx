@@ -30,6 +30,7 @@ import { registerCommands } from "../../shortcuts/dispatcher";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "../../state/environments";
 import { environmentThreadShells } from "../../state/threads";
+import { openThreadTab } from "../../threadTabs";
 import {
   buildThreadRouteParams,
   isThreadRoutePathname,
@@ -196,7 +197,9 @@ function createRecentThreadSwitcher(router: AnyRouter, registry: AtomRegistry.At
     if (view !== null && !view.open.shown) dispatch({ type: "cancel" });
   };
   const recordVisit = (ref: ScopedThreadRef | null) => {
-    if (ref !== null) recordThreadVisit(scopedThreadKey(ref));
+    if (ref === null) return;
+    recordThreadVisit(scopedThreadKey(ref));
+    openThreadTab(ref);
   };
 
   const start = () => {

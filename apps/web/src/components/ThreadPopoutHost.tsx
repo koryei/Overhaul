@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { KeybindingCommand, ScopedThreadRef } from "@t3tools/contracts";
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { APP_DISPLAY_NAME } from "../branding";
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { ComposerHandleContext } from "../composerHandleContext";
+import { isElectron } from "../env";
 import { assistantCitationFromLocation } from "../lib/assistantCitationNavigation";
 import { OwnerWindowContext } from "../lib/ownerWindow";
 import { randomUUID } from "../lib/utils";
@@ -51,6 +52,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { PortalContainerContext } from "./ui/portal-container";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
+import { ThreadTabs, useShowsThreadTabs } from "./ThreadTabs";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 
 /** The thread or draft a place in the app shows, or null for any other page. */
@@ -334,21 +336,34 @@ export function ThreadPopoutHost() {
 
 /** What the main window shows for a thread that is open in its own window. */
 export function PoppedOutThreadState({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const showsTabs = useShowsThreadTabs();
+  const title = useQuietThreadShell(threadRef)?.title;
   return (
-    <Empty className="flex-1">
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>This thread is open in another window</T>
-        </EmptyTitle>
-      </EmptyHeader>
-      <EmptyContent className="flex-row justify-center">
-        <Button size="sm" onClick={() => closeThreadPopout(threadRef)}>
-          <T>Bring back here</T>
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => revealThreadPopout(threadRef)}>
-          <T>Show window</T>
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <>
+      {showsTabs ? (
+        <WorkspacePageHeader electron={isElectron}>
+          <ThreadTabs activeKey={scopedThreadKey(threadRef)}>
+            <span className="min-w-0 flex-1 truncate px-1 font-medium text-sm" dir="auto">
+              {title}
+            </span>
+          </ThreadTabs>
+        </WorkspacePageHeader>
+      ) : null}
+      <Empty className="flex-1">
+        <EmptyHeader>
+          <EmptyTitle>
+            <T>This thread is open in another window</T>
+          </EmptyTitle>
+        </EmptyHeader>
+        <EmptyContent className="flex-row justify-center">
+          <Button size="sm" onClick={() => closeThreadPopout(threadRef)}>
+            <T>Bring back here</T>
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => revealThreadPopout(threadRef)}>
+            <T>Show window</T>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </>
   );
 }

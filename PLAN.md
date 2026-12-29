@@ -108,6 +108,16 @@ off names in the sidebar) and M PLUS Code (narrow, but its round letters looked 
 - Tested in headless Chromium. Size and place were tried in Electron 44.12.2 without a real screen.
 - No shortcut opens a window yet: T3 Code's server rejects commands it does not know.
 
+## Tabs, island and first look (2026-12-29)
+
+- Several windows are merged. The user saw two windows come back after a restart.
+- From pictures the user sent: thread tabs and framed tables. Not taken: the single-line sidebar tree
+  and the message box with its controls below it.
+- The chief of staff island follows https://islandcn.dev in behavior only. Its code states no
+  license, so ours is written from scratch. It sits in the title bar, where it covers nothing.
+- The first look asks after T3 Code's own setup, once on each device, also for people who already
+  use Overhaul. "Keep what I have" changes nothing.
+
 ## Batches
 
 1. **Port Captains onto refurnish.** Captains' patches do not apply cleanly (the sidebar

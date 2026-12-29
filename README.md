@@ -57,12 +57,15 @@ It brings together the interface of [refurnish](https://github.com/maria-rcks/re
 
 **Make it yours**
 
-- **Settings > Appearance > Look.** Put the page links on the left or at the bottom, make pages rounded or flat, choose dots or icons for what the agent does, turn the small squares off, and switch between the terminal font, your computer's own and refurnish's classic ones.
+- **Start simple.** The first time you open it, Overhaul asks how much you want to see: Simple, Balanced or Everything. Pick again any time in **Settings > Appearance > Look**.
+- **Settings > Appearance > Look.** Turn the thread tabs and the chief of staff island on or off, put the page links on the left or at the bottom, make pages rounded or flat, choose dots or icons for what the agent does, turn the small squares off, and switch between the terminal font, your computer's own and refurnish's classic ones.
 - **The sliders button beside Captains.** Choose what each thread's row shows, whether Working comes before Idle, and how big captains are.
 
 **What Overhaul adds**
 
 - **As many windows as you want.** **New window**, above Settings on the left, opens another window with its own threads, so you can work on two screens at once. Your windows come back when you reopen the app.
+- **Tabs for your threads.** The threads you open stay along the top, up to eight. Close one with its button or a middle click; the one you left alone the longest makes room for a new one.
+- **An island for your chief of staff.** A small pill in the title bar shows what that captain is doing and who needs you. Click it for the details. It is off until you turn it on.
 - Captains drawn with refurnish's own headings, icons and marks, in light, dark and custom themes.
 - Sections that can do what thread groups could: settle or snooze everything, or pick the project for a new thread.
 - Threads that wait for you come first in their section.

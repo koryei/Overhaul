@@ -8,8 +8,10 @@ import {
   type InterfaceLook,
   useInterfaceLook,
 } from "../../interfaceLook";
+import { openLookSetup } from "../../lookSetup";
 import { TraceSignal } from "../chat/TraceSignal";
 import { UsageMeter } from "../chat/UsageMeter";
+import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayout";
@@ -82,6 +84,16 @@ export function LookSettings() {
   return (
     <SettingsSection id="appearance-look" title={gt`Look`}>
       <SettingsRow
+        {...setting("look-setup")}
+        devicePreference
+        description={gt`Pick a simple, balanced or full start again.`}
+        control={
+          <Button size="sm" variant="outline" onClick={openLookSetup}>
+            {gt`Choose again`}
+          </Button>
+        }
+      />
+      <SettingsRow
         {...setting("look-page-links")}
         devicePreference
         description={gt`Where the links to Pull requests, Issues, Usage and Settings sit.`}
@@ -112,6 +124,32 @@ export function LookSettings() {
               ["flat", gt`Flat`],
             ]}
             onChange={(pageStyle) => changeInterfaceLook({ pageStyle })}
+          />
+        }
+      />
+      <SettingsRow
+        {...setting("look-thread-tabs")}
+        devicePreference
+        description={gt`Keep the threads you open as tabs along the top.`}
+        resetAction={reset("threadTabs", gt`Reset thread tabs to default`)}
+        control={
+          <Switch
+            checked={look.threadTabs}
+            onCheckedChange={(threadTabs) => changeInterfaceLook({ threadTabs })}
+            aria-label={gt`Thread tabs`}
+          />
+        }
+      />
+      <SettingsRow
+        {...setting("look-chief-island")}
+        devicePreference
+        description={gt`A small pill at the top of the page shows what your captain called Chief of staff is doing, and who needs you.`}
+        resetAction={reset("chiefIsland", gt`Reset chief of staff island to default`)}
+        control={
+          <Switch
+            checked={look.chiefIsland}
+            onCheckedChange={(chiefIsland) => changeInterfaceLook({ chiefIsland })}
+            aria-label={gt`Chief of staff island`}
           />
         }
       />

@@ -396,6 +396,24 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("look rounded card flat corners inset window frame")],
   },
   {
+    id: "look-thread-tabs",
+    title: msg("Thread tabs"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look tabs open threads top bar switch")],
+  },
+  {
+    id: "look-chief-island",
+    title: msg("Chief of staff island"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look dynamic island captain chief status pill live")],
+  },
+  {
+    id: "look-setup",
+    title: msg("Choose how much you see"),
+    to: "/settings/appearance",
+    searchTerms: [msg("look onboarding welcome setup simple balanced everything start over")],
+  },
+  {
     id: "look-activity-marks",
     title: msg("Activity marks"),
     to: "/settings/appearance",

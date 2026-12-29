@@ -29,6 +29,7 @@ import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { VoiceCancelConfirmDialogHost } from "../components/chat/VoiceCancelConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
 import { DevReplayHost } from "../components/DevReplayHost";
+import { LookSetupDialog } from "../components/onboarding/LookSetupDialog";
 import { FirstRunGate } from "../components/onboarding/FirstRunGate";
 import { ConnectOnboardingDialog } from "../components/cloud/ConnectOnboardingDialog";
 import { RelayClientInstallDialog } from "../components/cloud/RelayClientInstallDialog";
@@ -258,6 +259,7 @@ function RootRouteBranch() {
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
           ) : null}
           {appShell}
+          <LookSetupDialog />
         </FirstRunGate>
       )}
       {/* Above both shells and the router, so drafts survive navigation, including to /welcome. */}
