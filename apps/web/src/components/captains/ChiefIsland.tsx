@@ -9,60 +9,107 @@ import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime"
 import { derivePendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { AuthOrchestrationOperateScope, type RuntimeRequestId } from "@t3tools/contracts";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 import { type ReactNode, useRef, useState } from "react";
 
-import { ChevronUpIcon, SearchIcon } from "~/classicIcons";
+import {
+  ChevronUpIcon,
+  CodeIcon,
+  DecisionIcon,
+  type LucideIcon,
+  MessageSquareIcon,
+  MessageSquareWarningIcon,
+  QueueIcon,
+  SearchIcon,
+} from "~/classicIcons";
+import { readComposerDraftPrompt, useComposerDraftStore } from "../../composerDraftStore";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useInterfaceLook } from "../../interfaceLook";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { cn } from "../../lib/utils";
-import { useQuietThreadProjection, useQuietThreadShells } from "../../state/entities";
+import { useQuietThreadShells } from "../../state/entities";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams, resolveThreadRouteRef } from "../../threadRoutes";
-import { moodOf, PresenceBadge, useLatest } from "./CaptainCard";
+import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { toastManager } from "../ui/toast";
 import { useLastVisited } from "./CaptainSidebar";
-import {
-  activityOf,
-  type Captain,
-  chiefOf,
-  partitionSidebar,
-  threadKeyOf,
-  threadPresence,
-  urgentPresence,
-} from "./captains.logic";
+import { type Captain, chiefOf, partitionSidebar, threadPresence } from "./captains.logic";
 import {
   answerOf,
   clickableQuestion,
   type Decision,
   decisionsIn,
   fitsInPill,
-  GROUPS,
-  islandCounts,
+  type IslandState,
+  islandState,
   type IslandThread,
+  markedParts,
+  openPullRequest,
   searchDecisions,
 } from "./island.logic";
 import { PixelAvatar } from "./PixelAvatar";
-import { toastManager } from "../ui/toast";
 
 type Thread = EnvironmentThreadShell;
 
 const SHOWN_DECISIONS = 4;
 /** A question can appear right under the pointer. A click this soon was meant for something else. */
 const MISCLICK_MS = 500;
-const PILL_CLASS = "flex h-8 items-center gap-2.5 rounded-3xl ps-2 pe-3 text-sm";
 const FOCUS_CLASS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/60";
+  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+/** Rows reach almost to the island's edge, and their text starts where the headings' text does. */
 const ROW_CLASS = cn(
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-start hover:bg-white/10",
+  "mx-1.5 flex w-[calc(100%-0.75rem)] cursor-pointer items-center gap-3 rounded-lg ps-8.5 pe-2.5 text-start text-sm hover:bg-foreground/5",
   FOCUS_CLASS,
 );
-const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
 
-/** What the chief of staff is up to, in the main window's title bar. A phone has no room for it. */
+const STATES: ReadonlyArray<{
+  readonly state: IslandState;
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly words: (count: number) => string;
+}> = [
+  {
+    state: "needs",
+    icon: MessageSquareWarningIcon,
+    title: "Needs you",
+    words: (count) => (count === 1 ? "needs you" : "need you"),
+  },
+  { state: "working", icon: CodeIcon, title: "Working", words: () => "working" },
+  {
+    state: "review",
+    icon: PullRequestGlyph.pullRequest,
+    title: "In review",
+    words: () => "in review",
+  },
+  { state: "queued", icon: QueueIcon, title: "Queued", words: () => "queued" },
+  {
+    state: "replied",
+    icon: MessageSquareIcon,
+    title: "New replies",
+    words: (count) => (count === 1 ? "new reply" : "new replies"),
+  },
+];
+
+const refOf = (thread: Thread) => scopeThreadRef(thread.environmentId, thread.id);
+const keyOf = (thread: Thread) => scopedThreadKey(refOf(thread));
+
+/** The loaded history of several threads, by their keys as JSON. */
+const structuresAtom = Atom.family((keys: string) =>
+  Atom.make((get) =>
+    (JSON.parse(keys) as ReadonlyArray<string>).flatMap((key) => {
+      const ref = parseScopedThreadKey(key);
+      const loaded = ref && get(environmentThreadDetails.quietThreadAtom(ref));
+      return loaded ? [{ key, structure: loaded.projection }] : [];
+    }),
+  ).pipe(Atom.withLabel("web-chief-island-structures")),
+);
+
+/** What the captains are up to, over the top of the main window's chat. A phone has no room for it. */
 export function ChiefIsland() {
   const isMainWindow = useOwnerWindow() === window;
   const isNarrow = useMediaQuery("max-md");
@@ -80,48 +127,59 @@ function LiveIsland() {
   const chief = chiefOf(captains);
   // Its own chat already says all of this.
   if (chief === null || routeRef?.threadId === chief.thread.id) return null;
-  const ordered = [chief, ...captains.filter((captain) => captain !== chief)];
-  const threads = ordered.flatMap((captain) =>
-    [captain.thread, ...captain.workers].map((thread): IslandThread => ({
-      thread,
-      look: thread === captain.thread ? captain.look : null,
-      presence: threadPresence(thread, lastVisited(thread)),
-    })),
+  const threads = captains.flatMap((captain) =>
+    [captain.thread, ...captain.workers].flatMap((thread): IslandThread[] => {
+      const state = islandState(thread, threadPresence(thread, lastVisited(thread)));
+      if (state === null) return [];
+      return [{ thread, state, captain: thread === captain.thread ? null : captain.thread.title }];
+    }),
   );
-  return <Island chief={chief} captains={ordered} threads={threads} now={Date.parse(now)} />;
+  return (
+    <Island
+      chief={chief}
+      captains={captains}
+      threads={threads}
+      openThreadId={routeRef?.threadId ?? null}
+    />
+  );
 }
 
+type Structures = ReadonlyArray<{
+  readonly key: string;
+  readonly structure: Parameters<typeof decisionsIn>[1];
+}>;
+
 /** The first captain with a question for the user, and the way to answer it from here. */
-function useQuestion(captains: ReadonlyArray<Captain>) {
-  const asking = captains.find(({ thread }) => thread.hasPendingUserInput) ?? null;
-  const ref = asking && refOf(asking.thread);
-  const structure = useQuietThreadProjection(ref)?.projection ?? null;
+function useQuestion(asking: Captain | null, structures: Structures, chief: Captain) {
   const canAnswer = useEnvironmentScope(
-    (asking ?? captains[0]!).thread.environmentId,
+    (asking ?? chief).thread.environmentId,
     AuthOrchestrationOperateScope,
   );
   const respond = useAtomCommand(threadEnvironment.respondToUserInput, { reportFailure: false });
   const [answeredId, setAnsweredId] = useState<RuntimeRequestId | null>(null);
-  const request = structure && derivePendingThreadRequests(structure).userInputs[0];
-  if (!asking || !ref || !request || request.requestId === answeredId) return null;
+  if (asking === null) return null;
+  const { thread } = asking;
+  const loaded = structures.find(({ key }) => key === keyOf(thread));
+  const request = loaded && derivePendingThreadRequests(loaded.structure).userInputs[0];
+  if (!request || request.requestId === answeredId) return null;
   const answer = async (answers: Record<string, string>) => {
     // Hidden at once, and back with a notice if the answer does not arrive.
     setAnsweredId(request.requestId);
     const result = await respond({
-      environmentId: ref.environmentId,
-      input: { threadId: ref.threadId, requestId: request.requestId, answers },
+      environmentId: thread.environmentId,
+      input: { threadId: thread.id, requestId: request.requestId, answers },
     });
     if (result._tag !== "Failure") return;
     setAnsweredId(null);
     if (isAtomCommandInterrupted(result)) return;
     toastManager.add({
       type: "error",
-      title: `Your answer to ${asking.thread.title} was not sent`,
+      title: `Your answer to ${thread.title} was not sent`,
       description: "Try again, or answer in its chat.",
     });
   };
   return {
-    captain: asking,
+    thread,
     id: request.requestId,
     text: request.questions[0]?.question ?? "",
     clickable: canAnswer ? clickableQuestion(request) : null,
@@ -130,8 +188,7 @@ function useQuestion(captains: ReadonlyArray<Captain>) {
 }
 type AskedQuestion = NonNullable<ReturnType<typeof useQuestion>>;
 
-function Answers(props: { readonly asked: AskedQuestion; readonly isInPill: boolean }) {
-  const { asked, isInPill } = props;
+function Answers({ asked }: { readonly asked: AskedQuestion }) {
   const [shownAt] = useState(() => performance.now());
   const question = asked.clickable;
   if (question === null) return null;
@@ -144,41 +201,68 @@ function Answers(props: { readonly asked: AskedQuestion; readonly isInPill: bool
         asked.answer(answerOf(question, option));
       }}
       className={cn(
-        "cursor-pointer font-medium text-xs",
-        isInPill ? "shrink-0 rounded-full px-2.5 py-1" : "w-full rounded-lg px-3 py-2 text-start",
+        "h-7 shrink-0 cursor-pointer rounded-full px-3 font-medium text-sm transition-colors",
         index === 0
-          ? "bg-white text-black hover:bg-white/85"
-          : "bg-white/15 text-white hover:bg-white/25",
+          ? "bg-foreground text-background hover:bg-foreground/85"
+          : "bg-foreground/8 text-foreground hover:bg-foreground/14",
         FOCUS_CLASS,
-        index === 0 && "focus-visible:ring-black/50",
       )}
     >
       {option.label}
-      {!isInPill && option.description !== option.label ? (
-        <span className="block font-normal opacity-70">{option.description}</span>
-      ) : null}
     </button>
   ));
+}
+
+function Count(props: {
+  readonly icon: LucideIcon;
+  readonly tone?: string | undefined;
+  readonly count: number;
+  readonly words: string;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-2.5">
+      <props.icon aria-hidden className={cn("size-3.5", props.tone)} />
+      <span>
+        <span className="font-medium text-foreground tabular-nums">{props.count}</span>{" "}
+        {props.words}
+      </span>
+    </span>
+  );
 }
 
 function Island(props: {
   readonly chief: Captain;
   readonly captains: ReadonlyArray<Captain>;
   readonly threads: ReadonlyArray<IslandThread>;
-  readonly now: number;
+  readonly openThreadId: string | null;
 }) {
-  const { chief, threads } = props;
+  const { chief, captains } = props;
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
-  // The details stay until the island has closed over them.
-  const [showsDetails, setShowsDetails] = useState(false);
+  // The sheet stays until the island has closed over it.
+  const [hasSheet, setHasSheet] = useState(false);
+  const [seenAt, setSeenAt] = useLocalStorage("t3code:chief-island:seen:v1", 0, Schema.Finite);
   const pillRef = useRef<HTMLButtonElement>(null);
-  const isWide = useMediaQuery("lg");
-  const asked = useQuestion(props.captains);
-  const counts = islandCounts(threads);
-  const presence = urgentPresence(threads.map((entry) => entry.presence));
-  const answersInPill =
-    !isOpen && isWide && asked?.clickable != null && fitsInPill(asked.clickable) ? asked : null;
+
+  const structures = useAtomValue(
+    structuresAtom(JSON.stringify(captains.map(({ thread }) => keyOf(thread)))),
+  );
+  const decisions = structures.flatMap(({ key, structure }): Decision[] => {
+    const captain = captains.find(({ thread }) => keyOf(thread) === key);
+    return captain ? decisionsIn(captain.thread, structure) : [];
+  });
+  const newDecisions = decisions.filter(({ decidedAt }) => decidedAt > seenAt).length;
+  // The open chat shows its own question.
+  const asking = captains.find(
+    ({ thread }) => thread.hasPendingUserInput && thread.id !== props.openThreadId,
+  );
+  const asked = useQuestion(asking ?? null, structures, chief);
+  const threads = props.threads.filter(({ thread }) => thread.id !== asked?.thread.id);
+  const counts = STATES.flatMap(({ state, icon, words }) => {
+    const count = threads.filter((entry) => entry.state === state).length;
+    return count === 0 ? [] : [{ state, icon, count, words: words(count) }];
+  });
+
   const open = (thread: Thread) => {
     setIsOpen(false);
     void navigate({
@@ -186,131 +270,166 @@ function Island(props: {
       params: buildThreadRouteParams(refOf(thread)),
     });
   };
+  const toggle = () => {
+    if (!isOpen) {
+      setHasSheet(true);
+      setSeenAt(Date.now());
+    }
+    setIsOpen(!isOpen);
+  };
 
-  const look = asked && !isOpen ? asked.captain.look : chief.look;
-  const line =
-    asked && !isOpen ? (
-      <span className="max-w-64 min-w-0 truncate" dir="auto">
+  const asksHere = asked !== null && !isOpen;
+  const showsDecisions = !isOpen && newDecisions > 0;
+  const summary = asked
+    ? `${asked.thread.title} asks: ${asked.text}`
+    : [
+        ...counts.map(({ count, words }) => `${count} ${words}`),
+        ...(showsDecisions ? [`${newDecisions} new decisions`] : []),
+      ].join(", ");
+  const line = asksHere ? (
+    <>
+      <MessageSquareWarningIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+      <span className="min-w-0 truncate text-foreground" dir="auto">
         {asked.text}
       </span>
-    ) : (
-      counts.map((count) => (
-        <span key={count.presence} className="flex min-w-0 items-center gap-1.5">
-          <PresenceBadge presence={count.presence} />
-          <span className="max-w-40 truncate text-white/85" dir="auto">
-            {count.text}
-          </span>
-        </span>
-      ))
-    );
-  const face = (
-    <PixelAvatar
-      look={look}
-      mood={moodOf(presence, activityOf(chief.thread), props.now)}
-      className="size-5.25"
-    />
+    </>
+  ) : counts.length === 0 && !showsDecisions ? (
+    <>
+      <PixelAvatar look={chief.look} className="-mx-1 size-5.25" />
+      <span>All quiet</span>
+    </>
+  ) : (
+    <>
+      {counts.map(({ state, icon, count, words }) => (
+        <Count
+          key={state}
+          icon={icon}
+          tone={state === "needs" ? "text-warning" : undefined}
+          count={count}
+          words={words}
+        />
+      ))}
+      {showsDecisions ? (
+        <Count
+          icon={DecisionIcon}
+          tone="text-info"
+          count={newDecisions}
+          words={newDecisions === 1 ? "new decision" : "new decisions"}
+        />
+      ) : null}
+    </>
   );
-  const isQuiet = !asked && counts.length === 0;
-  const pillClass = cn(PILL_CLASS, isQuiet && !isOpen && "pe-2");
-  const answers = answersInPill ? (
-    <span className="flex shrink-0 items-center gap-1 pe-1">
-      <Answers key={answersInPill.id} asked={answersInPill} isInPill />
-    </span>
-  ) : null;
-  const summary = asked
-    ? `${asked.captain.thread.title} asks: ${asked.text}`
-    : counts.map((count) => count.text).join(", ");
 
   return (
-    <div className="relative z-30 shrink-0">
-      {/* Keeps the closed pill's room in the title bar while the island grows over the page. */}
-      <div aria-hidden inert className="invisible flex items-center">
-        <div className={pillClass}>
-          {face}
-          {line}
-        </div>
-        {answers}
-      </div>
-      <section
-        aria-label={chief.thread.title}
-        data-chief-island=""
-        className={cn(
-          "absolute end-0 top-0 overflow-hidden rounded-3xl bg-black text-white shadow-lg ring-1 ring-white/15 [-webkit-app-region:no-drag]",
-          isOpen ? "w-112" : "w-max",
-        )}
-        // The title bar's own menu is about the open thread.
-        onContextMenu={(event) => event.stopPropagation()}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape" || !isOpen) return;
-          event.stopPropagation();
-          setIsOpen(false);
-          pillRef.current?.focus();
-        }}
-        onTransitionEnd={(event) => {
-          if (event.target === event.currentTarget && !isOpen) setShowsDetails(false);
-        }}
-      >
-        <div className="flex items-center">
-          <button
-            ref={pillRef}
-            type="button"
-            aria-expanded={isOpen}
-            aria-label={summary ? `${chief.thread.title}: ${summary}` : chief.thread.title}
-            onClick={(event) => {
-              // Safari does not focus a clicked button, and losing focus closes the island.
-              event.currentTarget.focus();
-              setShowsDetails(true);
-              setIsOpen(!isOpen);
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 pt-2">
+      <div className="chat-composer-lane w-full">
+        <div className="@container mx-auto w-full max-w-(--chat-content-max-width)">
+          <section
+            aria-label={chief.thread.title}
+            data-chief-island={isOpen ? "open" : "closed"}
+            className="pointer-events-auto mx-auto max-w-full overflow-hidden rounded-3xl border text-muted-foreground text-sm shadow-composer dark:shadow-none"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
             }}
-            className={cn(pillClass, "min-w-0 flex-1 cursor-pointer", FOCUS_CLASS)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !isOpen) return;
+              event.stopPropagation();
+              setIsOpen(false);
+              pillRef.current?.focus();
+            }}
+            onTransitionEnd={(event) => {
+              if (event.target === event.currentTarget && !isOpen) setHasSheet(false);
+            }}
           >
-            {face}
-            {isOpen && counts.length === 0 ? (
-              <span className="text-white/85">All quiet</span>
-            ) : (
-              line
-            )}
-            {isOpen ? <ChevronUpIcon className="ms-auto size-3.5 text-white/60" /> : null}
-          </button>
-          {answers}
-        </div>
-        <div
-          data-chief-island-details=""
-          inert={!isOpen}
-          className={cn("grid", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
-        >
-          {/* Takes no width of its own, so the closed pill stays as wide as its line. */}
-          <div className="min-h-0 w-0 min-w-full overflow-hidden">
-            {showsDetails ? (
-              <div className="max-h-[min(30rem,70vh)] w-112 overflow-y-auto overscroll-contain px-2 pb-2">
-                <Details
-                  chief={chief}
-                  captains={props.captains}
-                  threads={threads}
-                  asked={asked}
-                  onOpen={open}
-                />
+            <div className="flex h-9 items-center">
+              <button
+                ref={pillRef}
+                type="button"
+                aria-expanded={isOpen}
+                aria-label={summary ? `${chief.thread.title}: ${summary}` : chief.thread.title}
+                onClick={(event) => {
+                  // Safari does not focus a clicked button, and losing focus closes the island.
+                  event.currentTarget.focus();
+                  toggle();
+                }}
+                className={cn(
+                  "flex h-full min-w-0 flex-1 cursor-pointer items-center rounded-3xl px-4",
+                  FOCUS_CLASS,
+                )}
+              >
+                <span
+                  key={asksHere ? asked.id : "counts"}
+                  data-island-line=""
+                  className={cn("flex min-w-0 items-center", asksHere ? "gap-2.5" : "gap-5")}
+                >
+                  {line}
+                </span>
+                {isOpen ? (
+                  <ChevronUpIcon aria-hidden data-island-line="" className="ms-auto size-3.5" />
+                ) : null}
+              </button>
+              {asksHere && asked.clickable && fitsInPill(asked.clickable) ? (
+                <span
+                  key={asked.id}
+                  data-island-line=""
+                  className="flex shrink-0 items-center gap-1.5 ps-2 pe-1 @max-lg:hidden"
+                >
+                  <Answers asked={asked} />
+                </span>
+              ) : null}
+            </div>
+            <div data-island-body="" inert={!isOpen}>
+              {/* Takes no width of its own, so the closed pill stays as wide as its line. */}
+              <div className="min-h-0 w-0 min-w-full overflow-hidden">
+                {hasSheet ? (
+                  <div
+                    data-island-sheet=""
+                    className="max-h-[min(27rem,60vh)] overflow-y-auto overscroll-contain pb-5"
+                  >
+                    {asked ? <Asked asked={asked} onOpen={open} /> : null}
+                    {decisions.length > 0 ? (
+                      <Decisions decisions={decisions} onOpen={open} />
+                    ) : null}
+                    {STATES.map(({ state, icon, title }) => (
+                      <Threads
+                        key={state}
+                        icon={icon}
+                        tone={state === "needs" ? "text-warning" : undefined}
+                        title={title}
+                        threads={threads.filter((entry) => entry.state === state)}
+                        onOpen={open}
+                      />
+                    ))}
+                    {!asked && decisions.length === 0 && threads.length === 0 ? (
+                      <p className="px-4 pt-1 pb-2">
+                        Nothing is running. Work, questions and decisions show up here.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
 
+/** One part of the opened island. Every part but the first starts with a line. */
 function Part(props: {
+  readonly icon: LucideIcon;
+  readonly tone?: string | undefined;
   readonly title: string;
   readonly aside?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
-    <div className="border-white/10 border-t py-1.5">
-      <div className="flex h-7 items-center justify-between gap-3 px-2">
-        <h3 className="font-medium text-white/60 text-xs">{props.title}</h3>
+    <div className="group/part">
+      <div className="mx-4 my-2.5 h-px bg-border/60 group-first/part:hidden" />
+      <div className="flex h-9 items-center gap-2.5 px-4">
+        <props.icon aria-hidden className={cn("size-3.5 shrink-0", props.tone)} />
+        <h3 className="min-w-0 flex-1 truncate text-sm">{props.title}</h3>
         {props.aside}
       </div>
       {props.children}
@@ -318,167 +437,168 @@ function Part(props: {
   );
 }
 
-function Details(props: {
-  readonly chief: Captain;
-  readonly captains: ReadonlyArray<Captain>;
-  readonly threads: ReadonlyArray<IslandThread>;
-  readonly asked: AskedQuestion | null;
+function Asked(props: {
+  readonly asked: AskedQuestion;
   readonly onOpen: (thread: Thread) => void;
 }) {
-  const { chief, asked, onOpen } = props;
-  const { words, doing } = useLatest(chief.thread);
-  const chiefWorks = props.threads.some(
-    ({ thread, presence }) => thread === chief.thread && presence === "working",
-  );
+  const { asked, onOpen } = props;
+  const question = asked.clickable;
+  const explained = question?.options.filter(({ label, description }) => label !== description);
   return (
-    <>
-      {asked ? (
-        <div className="mb-2 rounded-xl bg-white/10 p-3">
-          <button
-            type="button"
-            className={cn(
-              "cursor-pointer rounded-sm text-white/60 text-xs hover:text-white",
-              FOCUS_CLASS,
-            )}
-            onClick={() => onOpen(asked.captain.thread)}
-          >
-            {asked.captain.thread.title} asks
-          </button>
-          <p className="mt-1 text-sm" dir="auto">
-            {asked.text}
+    <Part
+      icon={MessageSquareWarningIcon}
+      tone="text-warning"
+      title={`${asked.thread.title} asks`}
+      aside={
+        <button
+          type="button"
+          onClick={() => onOpen(asked.thread)}
+          className={cn("cursor-pointer rounded-sm hover:text-foreground", FOCUS_CLASS)}
+        >
+          Open chat
+        </button>
+      }
+    >
+      <div className="ps-10 pe-4 pb-1.5">
+        <p className="font-medium text-foreground" dir="auto">
+          {asked.text}
+        </p>
+        {explained?.map(({ label, description }) => (
+          <p key={label} className="mt-1" dir="auto">
+            <span className="text-foreground">{label}:</span> {description}
           </p>
+        ))}
+        {question ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {asked.clickable ? (
-              <Answers key={asked.id} asked={asked} isInPill={false} />
-            ) : (
-              <button
-                type="button"
-                className={cn(
-                  "cursor-pointer rounded-full bg-white px-3 py-1.5 font-medium text-black text-xs hover:bg-white/85",
-                  FOCUS_CLASS,
-                )}
-                onClick={() => onOpen(asked.captain.thread)}
-              >
-                Answer in chat
-              </button>
-            )}
+            <Answers key={asked.id} asked={asked} />
           </div>
-        </div>
-      ) : null}
-      <button
-        type="button"
-        className={cn(ROW_CLASS, "mb-1.5")}
-        onClick={() => onOpen(chief.thread)}
-      >
-        <span className="line-clamp-3 min-w-0 flex-1 text-sm text-white/80" dir="auto">
-          {(chiefWorks ? doing : null) ?? words ?? "Ready. Open it to give it something to do."}
-        </span>
-        <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 font-medium text-xs">
-          Open
-        </span>
-      </button>
-      <Decisions captains={props.captains} onOpen={onOpen} />
-      {GROUPS.map(({ presence, title }) => {
-        const found = props.threads.filter((entry) => entry.presence === presence);
-        if (found.length === 0) return null;
-        return (
-          <Part key={presence} title={title}>
-            <ul>
-              {found.map(({ thread, look }) => (
-                <li key={threadKeyOf(thread)}>
-                  <button type="button" className={ROW_CLASS} onClick={() => onOpen(thread)}>
-                    <span className="flex w-5.25 shrink-0 justify-center">
-                      {look ? <PixelAvatar look={look} className="size-5.25" /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm" dir="auto">
-                      {thread.title}
-                    </span>
-                    <PresenceBadge presence={presence} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Part>
-        );
-      })}
-    </>
+        ) : (
+          <p className="mt-1">This one needs more than a click. Answer it in the chat.</p>
+        )}
+      </div>
+    </Part>
   );
 }
 
-/** The loaded history of several threads, by their keys as JSON. Read only while the island is open. */
-const structuresAtom = Atom.family((keys: string) =>
-  Atom.make((get) =>
-    (JSON.parse(keys) as ReadonlyArray<string>).flatMap((key) => {
-      const ref = parseScopedThreadKey(key);
-      const loaded = ref && get(environmentThreadDetails.quietThreadAtom(ref));
-      return loaded ? [{ key, structure: loaded.projection }] : [];
-    }),
-  ).pipe(Atom.withLabel("web-chief-island-structures")),
-);
-
-function Decisions(props: {
-  readonly captains: ReadonlyArray<Captain>;
+function Threads(props: {
+  readonly icon: LucideIcon;
+  readonly tone: string | undefined;
+  readonly title: string;
+  readonly threads: ReadonlyArray<IslandThread>;
   readonly onOpen: (thread: Thread) => void;
 }) {
+  if (props.threads.length === 0) return null;
+  return (
+    <Part icon={props.icon} tone={props.tone} title={props.title}>
+      <ul>
+        {props.threads.map(({ thread, captain }) => {
+          const pullRequest = openPullRequest(thread);
+          return (
+            <li key={keyOf(thread)}>
+              <button
+                type="button"
+                className={cn(ROW_CLASS, "h-9")}
+                onClick={() => props.onOpen(thread)}
+              >
+                <span className="min-w-0 flex-1 truncate text-foreground" dir="auto">
+                  {thread.title}
+                </span>
+                <span className="max-w-40 shrink-0 truncate tabular-nums">
+                  {pullRequest ? `#${pullRequest.number}` : captain}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Part>
+  );
+}
+
+function Marked(props: { readonly text: string; readonly query: string }) {
+  return markedParts(props.text, props.query).map(({ at, text, isMatch }) =>
+    isMatch ? (
+      <mark key={at} className="rounded-sm bg-foreground/20 text-inherit">
+        {text}
+      </mark>
+    ) : (
+      <span key={at}>{text}</span>
+    ),
+  );
+}
+
+function Decisions(props: {
+  readonly decisions: ReadonlyArray<Decision>;
+  readonly onOpen: (thread: Thread) => void;
+}) {
+  const { decisions, onOpen } = props;
   const [query, setQuery] = useState("");
   const [showsAll, setShowsAll] = useState(false);
-  const byKey = new Map(
-    props.captains.map(({ thread }) => [scopedThreadKey(refOf(thread)), thread] as const),
-  );
-  const structures = useAtomValue(structuresAtom(JSON.stringify([...byKey.keys()])));
-  const decisions = structures.flatMap(({ key, structure }): Decision[] => {
-    const thread = byKey.get(key);
-    return thread ? decisionsIn(thread, structure) : [];
-  });
-  if (decisions.length === 0) return null;
   const found = searchDecisions(decisions, query);
   const shown = showsAll || query !== "" ? found : found.slice(0, SHOWN_DECISIONS);
+  const change = ({ thread, question, answer }: Decision) => {
+    const ref = refOf(thread);
+    // A message the user already started there stays as it is.
+    if (!readComposerDraftPrompt(ref)?.trim()) {
+      const prompt = `I want to change a decision. You asked "${question}" and I said "${answer}". Now I want: `;
+      useComposerDraftStore.getState().setPrompt(ref, prompt);
+    }
+    onOpen(thread);
+  };
   return (
     <Part
-      title="Your decisions"
+      icon={DecisionIcon}
+      title="Decisions"
       aside={
-        decisions.length > SHOWN_DECISIONS ? (
-          <label className="flex h-6 w-44 items-center gap-1.5 rounded-md bg-white/10 px-2 text-xs focus-within:ring-1 focus-within:ring-inset focus-within:ring-white/60">
-            <SearchIcon aria-hidden className="size-3 shrink-0 text-white/60" />
-            <input
-              type="search"
-              aria-label="Search decisions"
-              placeholder={`Search ${decisions.length} decisions`}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-white/50"
-            />
-          </label>
-        ) : undefined
+        <label className="flex h-7 w-52 items-center gap-2 rounded-lg bg-foreground/6 px-2.5 focus-within:bg-foreground/10 focus-within:ring-1 focus-within:ring-foreground/20 focus-within:ring-inset">
+          <SearchIcon aria-hidden className="size-3.5 shrink-0" />
+          <input
+            type="search"
+            aria-label="Search decisions"
+            placeholder={`Search ${decisions.length} ${decisions.length === 1 ? "decision" : "decisions"}`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+          />
+        </label>
       }
     >
       <ul>
         {shown.map((decision) => (
-          <li key={decision.key}>
+          <li key={decision.key} className="group/decision relative">
             <button
               type="button"
-              className={cn(ROW_CLASS, "flex-col items-start gap-0")}
-              onClick={() => props.onOpen(decision.thread)}
+              className={cn(ROW_CLASS, "py-2 group-hover/decision:bg-foreground/5")}
+              onClick={() => onOpen(decision.thread)}
             >
-              <span className="w-full truncate font-medium text-sm" dir="auto">
-                {decision.answer}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-foreground" dir="auto">
+                  <Marked text={decision.answer} query={query} />
+                </span>
+                <span className="mt-0.5 block truncate" dir="auto">
+                  <Marked text={decision.question} query={query} />
+                </span>
               </span>
-              <span className="line-clamp-2 text-white/60 text-xs" dir="auto">
-                {decision.question}
-              </span>
+              {/* Room for the button over the row's end. */}
+              <span className="w-12 shrink-0" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Change: ${decision.answer}`}
+              onClick={() => change(decision)}
+              className={cn(
+                "absolute end-4 top-2 cursor-pointer rounded-sm opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/decision:opacity-100 any-pointer-coarse:opacity-100",
+                FOCUS_CLASS,
+              )}
+            >
+              Change
             </button>
           </li>
         ))}
       </ul>
-      {found.length === 0 ? (
-        <p className="px-2 py-1.5 text-white/60 text-xs">No decision matches.</p>
-      ) : null}
+      {found.length === 0 ? <p className="px-10 py-2">No decision matches.</p> : null}
       {found.length > shown.length ? (
-        <button
-          type="button"
-          className={cn(ROW_CLASS, "text-white/60 text-xs")}
-          onClick={() => setShowsAll(true)}
-        >
+        <button type="button" className={cn(ROW_CLASS, "h-9")} onClick={() => setShowsAll(true)}>
           Show all {found.length}
         </button>
       ) : null}

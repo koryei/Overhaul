@@ -373,6 +373,7 @@ import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
+import { ChiefIsland } from "./captains/ChiefIsland";
 import { ChatHeader } from "./chat/ChatHeader";
 import { useSideChat } from "./chat/useSideChat";
 import {
@@ -4408,6 +4409,7 @@ export default function ChatView(props: ChatViewProps) {
               )}
             </div>
 
+            {embedded ? null : <ChiefIsland />}
             <div
               {...workspaceAreaProps(
                 "composer",

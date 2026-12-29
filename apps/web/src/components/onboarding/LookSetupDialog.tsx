@@ -61,9 +61,7 @@ function LevelPicture({ level }: { readonly level: LookLevel }) {
               />
             ))
           : null}
-        {look.chiefIsland ? (
-          <rect x="101" y="6.5" width="13" height="6" rx="3" opacity=".9" />
-        ) : null}
+        {look.chiefIsland ? <rect x="68" y="15" width="26" height="6" rx="3" opacity=".9" /> : null}
         <rect x="84" y="26" width="24" height="5" rx="2" opacity=".25" />
         <rect x="56" y="36" width="44" height="2.5" rx="1" opacity=".4" />
         <rect x="56" y="42" width="34" height="2.5" rx="1" opacity=".4" />

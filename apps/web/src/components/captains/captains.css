@@ -119,32 +119,85 @@
   }
 }
 
-/* The island grows from its own line: the width follows the text, the height a grid row. */
+/* The island is a sheet of the message box's own material. It opens from its middle to the box's
+   full width, while what is inside waits in its final place and fades in. */
 [data-chief-island] {
+  --island-surface: var(--card);
+  --island-line: rgb(0 0 0 / 8%);
+  --island-curve: cubic-bezier(0.16, 1, 0.3, 1);
+  width: max-content;
+  background: var(--island-surface);
+  border-color: var(--island-line);
   interpolate-size: allow-keywords;
 }
 
+.dark [data-chief-island] {
+  --island-surface: var(--surface-raised);
+  --island-line: rgb(255 255 255 / 9%);
+}
+
+html[data-theme-id] [data-chief-island] {
+  --island-surface: var(--app-theme-surface-raised);
+  --island-line: var(--app-theme-toolbar-border);
+}
+
+[data-chief-island="open"] {
+  width: 100%;
+}
+
+[data-island-body] {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+[data-chief-island="open"] [data-island-body] {
+  grid-template-rows: 1fr;
+}
+
+/* As wide as the open island from the start, so no line wraps or moves while the edges travel. */
+[data-island-sheet] {
+  position: relative;
+  left: 50%;
+  width: calc(100cqw - 2px);
+  translate: -50%;
+  /* Rows that go on below fade out, instead of being cut in half. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+  opacity: 0;
+}
+
+[data-chief-island="open"] [data-island-sheet] {
+  opacity: 1;
+}
+
+/* The first message starts below the closed island. */
+[data-chat-canvas]:has([data-chief-island]) [data-timeline-top] {
+  height: 4.25rem;
+}
+
+@keyframes island-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  [data-chief-island],
-  [data-chief-island-details] {
-    transition-duration: 420ms;
-    transition-timing-function: linear(
-      0,
-      0.32 12%,
-      0.74 26%,
-      0.98 40%,
-      1.035 52%,
-      1.02 66%,
-      1.002 84%,
-      1
-    );
-  }
-
   [data-chief-island] {
-    transition-property: width;
+    transition: width 360ms var(--island-curve);
   }
 
-  [data-chief-island-details] {
-    transition-property: grid-template-rows;
+  [data-island-body] {
+    transition: grid-template-rows 360ms var(--island-curve);
+  }
+
+  [data-island-sheet] {
+    transition: opacity 90ms var(--island-curve);
+  }
+
+  [data-chief-island="open"] [data-island-sheet] {
+    transition: opacity 240ms 90ms var(--island-curve);
+  }
+
+  [data-island-line] {
+    animation: island-appear 220ms var(--island-curve);
   }
 }
