@@ -46,6 +46,7 @@ import {
   dispatchedCommands,
   installFakeEnvironment,
   rejectPendingCommand,
+  askedQuestion,
   threadWithHistory,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
@@ -739,24 +740,33 @@ it("keeps opened threads as tabs, and closing the open one moves to its neighbor
   await vi.waitFor(() => expect(titles()).toEqual([first, third]));
 });
 
-it("shows the chief of staff on the island, which opens its chat and then steps aside", async () => {
+it("answers a captain's question from the island, which also opens the chief's chat", async () => {
   localStorage.setItem("t3code:interface-look:v1", JSON.stringify({ chiefIsland: true }));
   await page.viewport(1280, 800);
-  const chiefThread = threadWithHistory("island-chief", 1);
-  const chief = {
-    ...chiefThread,
-    title: "Chief of staff",
-    group: captainGroup(chiefThread.id, {
-      name: "Chief of staff",
-      role: "Runs the other captains",
-      look: { name: "compass", color: "indigo" },
-      section: null,
-    }),
+  const captain = (id: string, title: string) => {
+    const thread = threadWithHistory(id, 1);
+    const look = { name: "compass", color: "indigo" as const };
+    return {
+      ...thread,
+      title,
+      group: captainGroup(thread.id, { name: title, role: "Helps", look, section: null }),
+    };
   };
+  const chief = captain("island-chief", "Chief of staff");
+  const asking = captain("island-launch", "Launch");
+  const question = askedQuestion(asking.id, "charge", "Charge right away or after the trial?", [
+    "After the trial",
+    "Right away",
+  ]);
   const other = threadWithHistory("island-other", 1);
-  using _environment = installFakeEnvironment([chief, other], {
-    settings: { threadGroupsEnabled: true },
-  });
+  using _environment = installFakeEnvironment(
+    [
+      chief,
+      { ...asking, items: [...asking.items, question.item], runtimeRequests: [question.request] },
+      other,
+    ],
+    { settings: { threadGroupsEnabled: true }, acceptCommands: true },
+  );
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -770,6 +780,21 @@ it("shows the chief of staff on the island, which opens its chat and then steps 
     router: false,
   });
   const island = page.getByRole("region", { name: "Chief of staff" });
+  const answer = island.getByRole("button", { name: "After the trial" });
+  await expect.element(answer).toBeVisible();
+  // A click right after the question appears was meant for something else, so it counts later.
+  await vi.waitFor(() => {
+    (answer.query() as HTMLElement | null)?.click();
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "runtime-request.respond",
+        threadId: asking.id,
+        answers: { charge: "After the trial" },
+      }),
+    );
+  }, 5_000);
+  await expect.element(answer).not.toBeInTheDocument();
+
   const pill = island.getByRole("button", { name: /^Chief of staff/ });
   await userEvent.click(pill);
   await expect.element(pill).toHaveAttribute("aria-expanded", "true");

@@ -138,7 +138,11 @@ In the main window, the threads you open stay as tabs along the top. **+** start
 
 ## Follow your chief of staff
 
-Turn on **Chief of staff island** in **Settings → Appearance → Look**. A pill in the title bar then shows what your captain called Chief of staff is doing, or which captain needs you. Click it to read the latest and open a chat. It stays hidden in the chief's own chat, and until you have a captain with that name.
+Turn on **Chief of staff island** in **Settings → Appearance → Look**. A pill in the title bar then shows which captains and crew threads need you, work or have a new reply. It stays hidden in the chief's own chat, and until you have a captain with that name.
+
+- When a captain asks a question with up to three short answers, choose one in the pill. In a narrow window, or for longer answers, open the pill first.
+- Questions with several parts open the captain's chat. Approvals are answered in the chat too.
+- **Your decisions** lists the questions you answered in your captains' recent history. Search it, or choose one to open its chat.
 
 ## Work in several windows
 
