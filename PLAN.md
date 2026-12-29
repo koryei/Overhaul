@@ -100,10 +100,13 @@ off names in the sidebar) and M PLUS Code (narrow, but its round letters looked 
 
 - Overhaul cannot change the desktop app, which lets a page open only thread pop-outs. So a new
   window is a pop-out that can change threads. It shares the main window's connection and drafts.
+- There is one kind of window. **New window** starts with the thread list and **Open in new window**
+  with a thread; both can hide the list and change threads. The Labs setting is gone.
 - It lists captains and open threads, not the whole sidebar, and other pages open in the main window.
-- It needs no Labs setting. **Thread pop-out windows** in Labs still covers one-thread windows.
+- Windows come back at the next start with their thread, size and place, saved on the device.
 - In a browser it opens the app again in a second window.
-- Tested in headless Chromium, not yet in a desktop app.
+- Tested in headless Chromium. Size and place were tried in Electron 44.12.2 without a real screen.
+- No shortcut opens a window yet: T3 Code's server rejects commands it does not know.
 
 ## Batches
 
