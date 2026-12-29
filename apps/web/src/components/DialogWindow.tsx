@@ -1,8 +1,16 @@
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { OwnerWindowContext } from "../lib/ownerWindow";
-import { useThreadPopoutStore, useWorkingThreadPopout } from "../threadPopoutStore";
+import {
+  type ThreadPopout,
+  useThreadPopoutStore,
+  useWorkingThreadPopout,
+} from "../threadPopoutStore";
 import { PortalContainerContext } from "./ui/portal-container";
+
+/** By name: a window with a thread list gets a new entry each time it changes thread. */
+const isWindowOpen = (popouts: ReadonlyArray<ThreadPopout>, { name }: ThreadPopout) =>
+  popouts.some((popout) => popout.name === name);
 
 /**
  * A dialog hosted once at the root opens in the window the user is working in, and stays there
@@ -20,7 +28,7 @@ export function DialogWindow(props: {
   // The window of the latest opening; `popout` is undefined for the main window.
   const [pin, setPin] = useState({ open, popout: working, windowsClosed: 0 });
   const windowClosed = useThreadPopoutStore(
-    (state) => pin.popout !== undefined && !state.popouts.includes(pin.popout),
+    (state) => pin.popout !== undefined && !isWindowOpen(state.popouts, pin.popout),
   );
   if (windowClosed) {
     // What is left of the dialog is in a window that is gone, and the new key below drops it. A
@@ -36,7 +44,7 @@ export function DialogWindow(props: {
   useEffect(() => {
     if (!open || popout === undefined) return;
     const cancelIfClosed = () => {
-      if (!useThreadPopoutStore.getState().popouts.includes(popout)) cancel();
+      if (!isWindowOpen(useThreadPopoutStore.getState().popouts, popout)) cancel();
     };
     cancelIfClosed();
     return useThreadPopoutStore.subscribe(cancelIfClosed);

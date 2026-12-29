@@ -253,10 +253,11 @@ function startThreadOverlayRetention(router: AppRouter): void {
   };
   router.subscribe("onResolved", retain);
   useThreadPopoutStore.subscribe((next, previous) => {
-    if (next.popouts.length >= previous.popouts.length) return;
-    for (const popout of previous.popouts) {
-      if (!next.popouts.includes(popout)) dismissChatOverlays(popout.key);
-    }
+    // A thread leaves its window when that closes, or when a window with a list shows another one.
+    const shown = new Set(next.popouts.map((popout) => popout.key));
+    const left = previous.popouts.filter((popout) => !shown.has(popout.key));
+    if (left.length === 0) return;
+    for (const popout of left) dismissChatOverlays(popout.key);
     retain();
   });
 }

@@ -1,13 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { KeybindingCommand, ScopedThreadRef } from "@t3tools/contracts";
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
-import { T } from "gt-react";
+import { T, useGT } from "gt-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { APP_DISPLAY_NAME } from "../branding";
+import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { ComposerHandleContext } from "../composerHandleContext";
+import { assistantCitationFromLocation } from "../lib/assistantCitationNavigation";
 import { OwnerWindowContext } from "../lib/ownerWindow";
+import { randomUUID } from "../lib/utils";
 import { moveWorkspaceFocus, startWorkspaceFocusIn } from "../lib/workspaceFocus";
 import { usePanelAnimationSettings } from "../panelAnimations";
 import type { AppRouter } from "../router";
@@ -23,40 +28,72 @@ import {
   isThreadRoutePathname,
   isThreadRouteSnapshotAuthoritative,
   resolveThreadRouteRenderState,
+  resolveThreadRouteTarget,
 } from "../threadRoutes";
 import {
   closeAllThreadPopouts,
   closeThreadPopout,
   revealThreadPopout,
+  showThreadInPopout,
+  showThreadPopoutCitation,
   useThreadPopoutStore,
+  type PopoutThread,
   type ThreadPopout,
 } from "../threadPopoutStore";
 import type { ChatComposerHandle } from "./chat/ChatComposer";
 import { startReferenceDrag } from "./chat/referenceDrag";
 import { ConfirmDialogHost } from "./ConfirmDialogHost";
+import { NoThreadInWindow, WindowThreadList } from "./ThreadListWindow";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { PortalContainerContext } from "./ui/portal-container";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 
+/** The thread or draft a place in the app shows, or null for any other page. */
+function popoutThreadAt(router: AppRouter, pathname: string): PopoutThread | null {
+  const target = resolveThreadRouteTarget(router.getMatchedRoutes(pathname).routeParams);
+  if (target === null) return null;
+  if (target.kind === "server") return { threadRef: target.threadRef, draftId: null };
+  const draft = useComposerDraftStore.getState().getDraftSession(target.draftId);
+  return draft === null
+    ? null
+    : {
+        threadRef: scopeThreadRef(draft.environmentId, draft.threadId),
+        draftId: target.draftId,
+      };
+}
+
 /**
  * The router as a pop-out's chat uses it. The app has one router, and its location is what the
  * main window shows, so a pop-out never follows it. Going somewhere from a pop-out is a request
- * to show that place: in the window of the thread it names, or else in the main window, which
- * comes to the front.
+ * to show that place: in the window of the thread it names, in this window if it has a thread
+ * list, or else in the main window, which comes to the front.
  */
-function createPopoutRouter(router: AppRouter): AppRouter {
+function createPopoutRouter(router: AppRouter, popoutName: string): AppRouter {
   const navigate = (options: NavigateOptions) => {
     const location = router.buildLocation(options);
-    const target = useThreadPopoutStore
-      .getState()
-      .popouts.find((popout) => isThreadRoutePathname(location.pathname, popout.threadRef));
-    if (target === undefined) {
+    const { popouts } = useThreadPopoutStore.getState();
+    const target = popouts.find(
+      ({ threadRef }) => threadRef !== null && isThreadRoutePathname(location.pathname, threadRef),
+    );
+    if (target?.threadRef) {
+      revealThreadPopout(target.threadRef);
+      return Promise.resolve();
+    }
+    const thread = popouts.find((popout) => popout.name === popoutName)?.hasThreadList
+      ? popoutThreadAt(router, location.pathname)
+      : null;
+    if (thread === null) {
       void window.desktopBridge?.revealWindow();
       return router.navigate(options);
     }
-    revealThreadPopout(target.threadRef);
+    showThreadInPopout(popoutName, thread);
+    // The main window reads a quote from its URL. This window has none.
+    const citation = assistantCitationFromLocation(location.href);
+    if (citation) {
+      showThreadPopoutCitation(thread.threadRef, { citation, activation: randomUUID() });
+    }
     return Promise.resolve();
   };
   return Object.create(router, { navigate: { value: navigate } });
@@ -67,19 +104,26 @@ const MAIN_WINDOW_COMMANDS = [
   "commandPalette.toggle",
   "filePicker.toggle",
   "projectSearch.toggle",
-  "chat.new",
-  "chat.newLocal",
   "chat.newWithoutProject",
   "usage.open",
+] as const satisfies ReadonlyArray<KeybindingCommand>;
+
+// A window with a thread list starts the thread itself, in `WindowThreadList`.
+const NEW_THREAD_COMMANDS = [
+  "chat.new",
+  "chat.newLocal",
 ] as const satisfies ReadonlyArray<KeybindingCommand>;
 
 /**
  * A pop-out window's own keys and focus: moving between its areas, and the app-wide commands,
  * which run in the main window. The chat registers its thread's commands itself.
  */
-function startPopoutWindow(view: Window): () => void {
+function startPopoutWindow(view: Window, hasThreadList: boolean): () => void {
   const commands: CommandHandlers = {};
-  for (const command of MAIN_WINDOW_COMMANDS) {
+  const mainWindowCommands = hasThreadList
+    ? MAIN_WINDOW_COMMANDS
+    : [...MAIN_WINDOW_COMMANDS, ...NEW_THREAD_COMMANDS];
+  for (const command of mainWindowCommands) {
     commands[command] = (event) => {
       if (!runMainWindowCommand(command, event)) return false;
       void window.desktopBridge?.revealWindow();
@@ -113,10 +157,15 @@ function startPopoutWindow(view: Window): () => void {
   };
 }
 
-function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
-  const { threadRef, ChatView } = popout;
-  const router = useRouter();
-  const [popoutRouter] = useState(() => createPopoutRouter(router));
+/** A thread that was sent. */
+function PopoutThreadChat({
+  popout,
+  threadRef,
+}: {
+  readonly popout: ThreadPopout;
+  readonly threadRef: ScopedThreadRef;
+}) {
+  const { ChatView } = popout;
   const shell = useQuietThreadShell(threadRef);
   const shellStatus = useEnvironmentShellStatus(threadRef.environmentId);
   // An archived or deleted thread leaves the shell, so its own detail says which it was.
@@ -124,6 +173,8 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
     shell === null ? threadRef.environmentId : null,
     shell === null ? threadRef.threadId : null,
   );
+  // A thread that was just sent keeps its draft until the server lists it.
+  const hasDraft = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef) !== null);
   const hidden = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom).has(
     threadKey(threadRef),
   );
@@ -135,37 +186,123 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
       serverThreadExists: shell !== null,
       serverThreadDeleted: shell?.deletedAt != null,
       unlistedThreadDetail: unlistedDetail,
-      draftThreadExists: false,
+      draftThreadExists: hasDraft,
     }) === "missing";
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the native window once its thread is deleted, archived or hidden by a tag filter
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- takes the thread out of its native window once it is deleted, archived or hidden by a tag filter
   useEffect(() => {
     if (gone) closeThreadPopout(threadRef);
   }, [gone, threadRef]);
+
+  if (gone) return null;
+  return (
+    <>
+      {/* React moves a title to the head of the document it is drawn in: the native window's name. */}
+      <title>{shell?.title}</title>
+      <ChatView
+        key={popout.chatKey}
+        environmentId={threadRef.environmentId}
+        threadId={threadRef.threadId}
+        routeKind="server"
+      />
+    </>
+  );
+}
+
+/** A thread that was not sent yet. Only a window with a thread list shows one. */
+function PopoutDraftChat({
+  popout,
+  threadRef,
+  draftId,
+}: {
+  readonly popout: ThreadPopout;
+  readonly threadRef: ScopedThreadRef;
+  readonly draftId: DraftId;
+}) {
+  const { ChatView, name } = popout;
+  const gt = useGT();
+  const draft = useComposerDraftStore((store) => store.getDraftSession(draftId));
+  const sentAs = useComposerDraftStore((store) => store.getPromotedDraftRedirect(draftId));
+  const environmentId = draft?.environmentId ?? sentAs?.environmentId ?? null;
+  const threadId = draft?.threadId ?? sentAs?.threadId ?? null;
+  const isDraft = draft !== null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the native window's entry on the draft's thread when it is sent, moved to another machine or discarded
+  useEffect(() => {
+    if (environmentId === null || threadId === null) {
+      closeThreadPopout(threadRef);
+      return;
+    }
+    showThreadInPopout(name, {
+      threadRef: scopeThreadRef(environmentId, threadId),
+      draftId: isDraft ? draftId : null,
+    });
+  }, [draftId, environmentId, isDraft, name, threadId, threadRef]);
+
+  if (environmentId === null || threadId === null) return null;
+  return (
+    <>
+      <title>{gt`New thread`}</title>
+      {isDraft ? (
+        <ChatView
+          key={popout.chatKey}
+          draftId={draftId}
+          environmentId={environmentId}
+          threadId={threadId}
+          routeKind="draft"
+        />
+      ) : (
+        <ChatView
+          key={popout.chatKey}
+          environmentId={environmentId}
+          threadId={threadId}
+          routeKind="server"
+        />
+      )}
+    </>
+  );
+}
+
+function PopoutContent({ popout }: { readonly popout: ThreadPopout }) {
+  const { threadRef, draftId } = popout;
+  if (threadRef === null) {
+    return (
+      <>
+        <title>{APP_DISPLAY_NAME}</title>
+        <NoThreadInWindow />
+      </>
+    );
+  }
+  return draftId === null ? (
+    <PopoutThreadChat popout={popout} threadRef={threadRef} />
+  ) : (
+    <PopoutDraftChat popout={popout} threadRef={threadRef} draftId={draftId} />
+  );
+}
+
+function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
+  const { hasThreadList } = popout;
+  const router = useRouter();
+  const [popoutRouter] = useState(() => createPopoutRouter(router, popout.name));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts the pop-out window's key scopes and area focus, and stops them when it closes
-  useEffect(() => startPopoutWindow(popout.window), [popout.window]);
+  useEffect(() => startPopoutWindow(popout.window, hasThreadList), [popout.window, hasThreadList]);
   const panelAnimations = usePanelAnimationSettings();
   const composerRef = useRef<ChatComposerHandle | null>(null);
 
-  if (gone) return null;
   return createPortal(
     <div
-      className="flex h-dvh min-h-0 flex-col bg-background text-foreground"
+      className="flex h-dvh min-h-0 bg-background text-foreground"
       data-panel-animations={panelAnimations.active ? "true" : "false"}
       style={{ "--panel-animation-duration": `${panelAnimations.durationMs}ms` } as CSSProperties}
     >
-      {/* React moves a title to the head of the document it is drawn in: the native window's name. */}
-      <title>{shell?.title}</title>
       <RouterContextProvider router={popoutRouter}>
         <OwnerWindowContext value={popout.window}>
           <PortalContainerContext value={popout.popups}>
             <ConfirmDialogHost />
             <SharedTooltipProvider>
               <ComposerHandleContext value={composerRef}>
-                <ChatView
-                  environmentId={threadRef.environmentId}
-                  threadId={threadRef.threadId}
-                  routeKind="server"
-                />
+                {hasThreadList ? <WindowThreadList popout={popout} /> : null}
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                  <PopoutContent popout={popout} />
+                </div>
               </ComposerHandleContext>
             </SharedTooltipProvider>
           </PortalContainerContext>
@@ -176,12 +313,12 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
   );
 }
 
-/** Draws each popped-out thread into its window. */
+/** Draws every other window of the app. */
 export function ThreadPopoutHost() {
   const popouts = useThreadPopoutStore((state) => state.popouts);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the native windows when a route without the app shell, such as /connect, unmounts this host
   useEffect(() => closeAllThreadPopouts, []);
-  return popouts.map((popout) => <ThreadPopoutWindow key={popout.key} popout={popout} />);
+  return popouts.map((popout) => <ThreadPopoutWindow key={popout.name} popout={popout} />);
 }
 
 /** What the main window shows for a thread that is open in its own window. */
@@ -190,7 +327,7 @@ export function PoppedOutThreadState({ threadRef }: { readonly threadRef: Scoped
     <Empty className="flex-1">
       <EmptyHeader>
         <EmptyTitle>
-          <T>This thread is in its own window</T>
+          <T>This thread is open in another window</T>
         </EmptyTitle>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center">
