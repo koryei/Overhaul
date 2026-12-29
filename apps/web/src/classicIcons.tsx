@@ -1128,6 +1128,12 @@ export const SquareSplitVertical = /* @__PURE__ */ draw(
     <path d="M1 8h14" />
   </>,
 );
+/** The flowchart symbol for a decision. */
+export const DecisionIcon = /* @__PURE__ */ draw(
+  "decision",
+  <path d="M7.1 1.9a1.25 1.25 0 0 1 1.8 0l5.2 5.2a1.25 1.25 0 0 1 0 1.8l-5.2 5.2a1.25 1.25 0 0 1-1.8 0L1.9 8.9a1.25 1.25 0 0 1 0-1.8Z" />,
+);
+export const QueueIcon = /* @__PURE__ */ draw("queue", <path d="M2 4h12M2 8h8.5M2 12h5" />);
 export const StarIcon = /* @__PURE__ */ pierre("star", IconStar, 0, IconStarFill);
 export const SunIcon = /* @__PURE__ */ pierre("sun", IconColorModeLight);
 export const Table2Icon = /* @__PURE__ */ pierre("table2", IconFileSpreadsheet);

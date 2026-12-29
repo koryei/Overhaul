@@ -39,7 +39,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { ProjectFavicon } from "../ProjectFavicon";
-import { ChiefIsland } from "../captains/ChiefIsland";
 import { ThreadTabs, useShowsThreadTabs } from "../ThreadTabs";
 import {
   WorkspaceBreadcrumb,
@@ -374,7 +373,6 @@ export const ChatHeader = memo(function ChatHeader({
       ) : (
         breadcrumb
       )}
-      <ChiefIsland />
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
   );

@@ -740,7 +740,7 @@ it("keeps opened threads as tabs, and closing the open one moves to its neighbor
   await vi.waitFor(() => expect(titles()).toEqual([first, third]));
 });
 
-it("answers a captain's question from the island, which also opens the chief's chat", async () => {
+it("answers a captain's question from the island, and changes an earlier decision", async () => {
   localStorage.setItem("t3code:interface-look:v1", JSON.stringify({ chiefIsland: true }));
   await page.viewport(1280, 800);
   const captain = (id: string, title: string) => {
@@ -753,6 +753,13 @@ it("answers a captain's question from the island, which also opens the chief's c
     };
   };
   const chief = captain("island-chief", "Chief of staff");
+  const decided = askedQuestion(
+    chief.id,
+    "plan",
+    "Which plan is the default?",
+    ["Yearly"],
+    "Yearly",
+  );
   const asking = captain("island-launch", "Launch");
   const question = askedQuestion(asking.id, "charge", "Charge right away or after the trial?", [
     "After the trial",
@@ -761,7 +768,7 @@ it("answers a captain's question from the island, which also opens the chief's c
   const other = threadWithHistory("island-other", 1);
   using _environment = installFakeEnvironment(
     [
-      chief,
+      { ...chief, items: [...chief.items, decided.item], runtimeRequests: [decided.request] },
       { ...asking, items: [...asking.items, question.item], runtimeRequests: [question.request] },
       other,
     ],
@@ -802,8 +809,11 @@ it("answers a captain's question from the island, which also opens the chief's c
   await expect.element(pill).toHaveAttribute("aria-expanded", "false");
 
   await userEvent.click(pill);
-  await userEvent.click(island.getByRole("button", { name: /Open$/ }));
+  await userEvent.click(island.getByRole("button", { name: "Change: Yearly" }));
   await expect.element(page.getByText("Answer 0 for island-chief.")).toBeVisible();
+  expect(readComposerDraftPrompt(scopeThreadRef(ENVIRONMENT_ID, chief.id))).toContain(
+    'You asked "Which plan is the default?" and I said "Yearly".',
+  );
   await expect.element(island).not.toBeInTheDocument();
   localStorage.removeItem("t3code:interface-look:v1");
 });

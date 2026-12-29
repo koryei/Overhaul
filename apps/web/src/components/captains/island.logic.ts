@@ -3,37 +3,30 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { ThreadPendingUserInput } from "@t3tools/client-runtime/state/thread-requests";
 import * as DateTime from "effect/DateTime";
 
-import type { CaptainLook, CaptainPresence } from "./captains.logic";
+import type { CaptainPresence } from "./captains.logic";
+
+type Thread = EnvironmentThreadShell;
+
+export type IslandState = "needs" | "working" | "review" | "queued" | "replied";
 
 /** A captain, or a thread it launched, that has something going on. */
 export interface IslandThread {
-  readonly thread: EnvironmentThreadShell;
-  /** The captain's face. Null for a thread of its crew. */
-  readonly look: CaptainLook | null;
-  readonly presence: CaptainPresence;
+  readonly thread: Thread;
+  /** Whose crew it is in. Null for a captain itself. */
+  readonly captain: string | null;
+  readonly state: IslandState;
 }
 
-export const GROUPS = [
-  { presence: "attention", title: "Needs you" },
-  { presence: "working", title: "Working" },
-  { presence: "unread", title: "New replies" },
-] as const;
+export const openPullRequest = (thread: Thread) =>
+  thread.pullRequests.findLast(({ snapshot }) => snapshot?.state === "open") ?? null;
 
-/** What the closed island says, the most urgent first. Empty while all is quiet. */
-export function islandCounts(threads: ReadonlyArray<IslandThread>) {
-  return GROUPS.flatMap(({ presence }) => {
-    const found = threads.filter((entry) => entry.presence === presence);
-    if (found.length === 0) return [];
-    const text =
-      presence === "attention"
-        ? found.length === 1
-          ? `${found[0]!.thread.title} needs you`
-          : `${found.length} need you`
-        : presence === "working"
-          ? `${found.length} working`
-          : `${found.length} new`;
-    return [{ presence, text }];
-  });
+/** Where a thread stands. Work that ended with an open pull request waits for a review. */
+export function islandState(thread: Thread, presence: CaptainPresence): IslandState | null {
+  if (presence === "attention") return "needs";
+  if (thread.runtime?.status === "queued") return "queued";
+  if (presence === "working") return "working";
+  if (openPullRequest(thread)) return "review";
+  return presence === "unread" ? "replied" : null;
 }
 
 type Question = ThreadPendingUserInput["questions"][number];
@@ -50,7 +43,7 @@ export function clickableQuestion(request: ThreadPendingUserInput): Question | n
     : null;
 }
 
-/** Whether the answers fit in the title bar. Longer ones wait for the opened island. */
+/** Whether the answers fit beside the question. Longer ones wait for the opened island. */
 export const fitsInPill = (question: Question) =>
   question.options.length <= 3 && question.options.every(({ label }) => label.length <= 18);
 
@@ -60,7 +53,7 @@ export const answerOf = (question: Question, option: Question["options"][number]
 
 export interface Decision {
   readonly key: string;
-  readonly thread: EnvironmentThreadShell;
+  readonly thread: Thread;
   readonly question: string;
   readonly answer: string;
   readonly decidedAt: number;
@@ -68,7 +61,7 @@ export interface Decision {
 
 /** What the user decided in a thread: every question they answered. */
 export function decisionsIn(
-  thread: EnvironmentThreadShell,
+  thread: Thread,
   structure: Pick<ThreadStructure, "runtimeRequests" | "turnItems">,
 ): Decision[] {
   return structure.runtimeRequests.flatMap((request) => {
@@ -99,12 +92,26 @@ export function decisionsIn(
   });
 }
 
+const wordsOf = (query: string) => query.toLowerCase().split(/\s+/u).filter(Boolean);
+
 export function searchDecisions(decisions: ReadonlyArray<Decision>, query: string) {
-  const words = query.toLowerCase().split(/\s+/u).filter(Boolean);
+  const words = wordsOf(query);
   return decisions
     .filter(({ question, answer }) => {
       const text = `${question} ${answer}`.toLowerCase();
       return words.every((word) => text.includes(word));
     })
     .toSorted((a, b) => b.decidedAt - a.decidedAt);
+}
+
+/** Splits a text at the searched words, so they can be marked. */
+export function markedParts(text: string, query: string) {
+  const words = wordsOf(query).map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  if (words.length === 0) return [{ at: 0, text, isMatch: false }];
+  let at = 0;
+  return text.split(new RegExp(`(${words.join("|")})`, "giu")).flatMap((part, index) => {
+    const start = at;
+    at += part.length;
+    return part === "" ? [] : [{ at: start, text: part, isMatch: index % 2 === 1 }];
+  });
 }
