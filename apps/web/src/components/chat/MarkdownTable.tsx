@@ -75,8 +75,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       <ScrollArea radius="none" chainVerticalScroll scrollFade className="w-full max-w-full">
         <table {...props}>{children}</table>
       </ScrollArea>
-      {/* Stays within the row's px-1: the chat lane clips sideways overflow. */}
-      <div className="mt-0.5 -mx-1 flex items-center justify-end select-none">
+      <div className="absolute end-1.5 top-1.5 flex select-none">
         <Menu>
           <SharedTooltipTrigger
             render={
