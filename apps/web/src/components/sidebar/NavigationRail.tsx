@@ -109,7 +109,7 @@ export const NavigationRail = memo(function NavigationRail() {
 function NavigationRailContent() {
   const gt = useGT();
   const { open } = useSidebar();
-  const { pages, settings } = useNavigationDestinations();
+  const { pages, settings, newWindow } = useNavigationDestinations();
   const backdropVariant = useSidebarStageBackdropVariant(useEnvironmentIdentificationMode());
   return (
     <div
@@ -141,6 +141,7 @@ function NavigationRailContent() {
         ))}
       </SidebarMenu>
       <SidebarMenu className="mt-auto w-8">
+        {newWindow ? <RailDestination destination={newWindow} /> : null}
         <RailDestination destination={settings} />
       </SidebarMenu>
     </div>

@@ -3,14 +3,23 @@ import type { AssistantCitation, ScopedThreadRef } from "@t3tools/contracts";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { create } from "zustand";
 
+import type { DraftId } from "./composerDraftStore";
 import { isElectron } from "./env";
 import { readAppliedThemeCss, subscribeThemeCss } from "./themeCss";
 
 export interface ThreadPopout {
+  /** The key of the thread it shows, or the window's own name while it shows none. */
   readonly key: string;
-  /** The window's name, which is how the desktop app finds it. */
+  /** The window's name, which is how the desktop app finds it. It never changes. */
   readonly name: string;
-  readonly threadRef: ScopedThreadRef;
+  /** Null in a window with a thread list, until the user picks a thread. */
+  readonly threadRef: ScopedThreadRef | null;
+  /** Set while the thread is a draft that was not sent yet. */
+  readonly draftId: DraftId | null;
+  /** The chat's React key. It outlives sending a draft, so the chat is not made again. */
+  readonly chatKey: string;
+  /** Whether the window lists all threads and moves between them, or belongs to one thread. */
+  readonly hasThreadList: boolean;
   readonly window: Window;
   /** Where React draws the chat. */
   readonly chat: HTMLElement;
@@ -19,6 +28,12 @@ export interface ThreadPopout {
   /** The chat, which `openThreadPopout` loads before it lists the window. */
   readonly ChatView: typeof import("./components/ChatView").default;
   readonly stopMirroringStyles: () => void;
+}
+
+/** What a window with a thread list can show. */
+export interface PopoutThread {
+  readonly threadRef: ScopedThreadRef;
+  readonly draftId: DraftId | null;
 }
 
 /**
@@ -35,9 +50,9 @@ export const useThreadPopoutStore = create<{
    * a pop-out must leave that URL alone.
    */
   readonly citations: Readonly<Record<string, ThreadPopoutCitation>>;
-  /** The pop-out the user last worked in, by thread key; null when that is the main window. */
-  readonly workingKey: string | null;
-}>(() => ({ popouts: [], citations: {}, workingKey: null }));
+  /** The name of the pop-out the user last worked in; null when that is the main window. */
+  readonly workingName: string | null;
+}>(() => ({ popouts: [], citations: {}, workingName: null }));
 
 export interface ThreadPopoutCitation {
   readonly citation: AssistantCitation;
@@ -67,7 +82,7 @@ export function useThreadPopout(threadRef: ScopedThreadRef | null): ThreadPopout
  */
 export function useWorkingThreadPopout(): ThreadPopout | undefined {
   return useThreadPopoutStore((state) =>
-    state.popouts.find((popout) => popout.key === state.workingKey),
+    state.popouts.find((popout) => popout.name === state.workingName),
   );
 }
 
@@ -75,7 +90,36 @@ let watchingMainWindowFocus = false;
 function watchMainWindowFocus(): void {
   if (watchingMainWindowFocus) return;
   watchingMainWindowFocus = true;
-  window.addEventListener("focus", () => useThreadPopoutStore.setState({ workingKey: null }));
+  window.addEventListener("focus", () => useThreadPopoutStore.setState({ workingName: null }));
+}
+
+const samePopoutThread = (popout: ThreadPopout, next: PopoutThread) =>
+  popout.key === scopedThreadKey(next.threadRef) && popout.draftId === next.draftId;
+
+/**
+ * Shows the thread in a window with a thread list. A thread has one chat, so a thread that is open
+ * in another pop-out raises that window instead.
+ */
+export function showThreadInPopout(name: string, next: PopoutThread): void {
+  const key = scopedThreadKey(next.threadRef);
+  const holder = findThreadPopout(next.threadRef);
+  if (holder && holder.name !== name) {
+    revealThreadPopout(next.threadRef);
+    return;
+  }
+  useThreadPopoutStore.setState((state) => {
+    const current = state.popouts.find((popout) => popout.name === name);
+    if (!current?.hasThreadList || samePopoutThread(current, next)) return state;
+    // The same draft on another machine, or the thread it became when it was sent.
+    const continues =
+      current.draftId !== null && (next.draftId === current.draftId || current.key === key);
+    const chatKey = continues ? current.chatKey : (next.draftId ?? key);
+    return {
+      popouts: state.popouts.map((popout) =>
+        popout === current ? { ...popout, ...next, key, chatKey } : popout,
+      ),
+    };
+  });
 }
 
 export function isThreadPoppedOut(threadRef: ScopedThreadRef): boolean {
@@ -254,6 +298,10 @@ const opening = new Set<string>();
 // One entry for each open that is still waiting. `closeAllThreadPopouts` calls them.
 const cancelPendingOpens = new Set<() => void>();
 
+// The caller imports the chat. The EPUB preview page bundles this store too, and an import()
+// here makes Rolldown move the main page's modules into extra eagerly loaded chunks.
+type LoadChat = () => Promise<typeof import("./components/threadPopoutChat")>;
+
 /**
  * Opens the thread in its own window, or raises the one it already has. False when the window
  * could not be made; a request that another one overtakes is not a failure. `popOutThread`
@@ -261,15 +309,31 @@ const cancelPendingOpens = new Set<() => void>();
  */
 export async function openThreadPopout(
   threadRef: ScopedThreadRef,
-  // The caller imports the chat. The EPUB preview page bundles this store too, and an import()
-  // here makes Rolldown move the main page's modules into extra eagerly loaded chunks.
-  loadChat: () => Promise<typeof import("./components/threadPopoutChat")>,
+  loadChat: LoadChat,
 ): Promise<boolean> {
   if (revealThreadPopout(threadRef)) return true;
   const key = scopedThreadKey(threadRef);
   // A second request for the same thread can arrive while the first one waits.
   if (opening.has(key)) return true;
   opening.add(key);
+  try {
+    return await openPopoutWindow(threadRef, loadChat);
+  } finally {
+    opening.delete(key);
+  }
+}
+
+/** Opens another window with its own thread list. Every call opens one more. */
+export function openThreadListWindow(loadChat: LoadChat): Promise<boolean> {
+  return openPopoutWindow(null, loadChat);
+}
+
+/** Without a thread, the window gets a thread list to pick one from. */
+async function openPopoutWindow(
+  threadRef: ScopedThreadRef | null,
+  loadChat: LoadChat,
+): Promise<boolean> {
+  const hasThreadList = threadRef === null;
   let cancelled = false;
   // The window and its style mirror until the store lists them. An open that stops before then
   // closes both.
@@ -288,7 +352,10 @@ export async function openThreadPopout(
     if (child === null) return false;
     makeNodesWithThisDocument(child.document);
     const stopMirroringDocument = mirrorDocumentStyles(child.document);
-    const stopTrackingWindowButtons = trackWindowButtons(child.document, name);
+    // The thread list is what sits under the native buttons, so the chat needs no room for them.
+    const stopTrackingWindowButtons = hasThreadList
+      ? () => {}
+      : trackWindowButtons(child.document, name);
     const stopMirroringStyles = () => {
       stopMirroringDocument();
       stopTrackingWindowButtons();
@@ -307,34 +374,39 @@ export async function openThreadPopout(
       closed,
     ]);
     if (ready === "closed" || cancelled || child.closed) return true;
+    // A window with a thread list can take the thread while this one loads.
+    if (threadRef !== null && revealThreadPopout(threadRef)) return true;
     // The chat's file icons point at a sprite, which they find only in their own document.
     ready[0].ensurePierreIconSprite(child.document);
+    const key = threadRef === null ? name : scopedThreadKey(threadRef);
     const popout: ThreadPopout = {
       key,
       name,
       threadRef,
+      draftId: null,
+      chatKey: key,
+      hasThreadList,
       window: child,
       chat: createPopoutContainer(child.document),
       popups: createPopoutContainer(child.document),
       ChatView: ready[0].ChatView,
       stopMirroringStyles,
     };
-    // The user closing the window returns the thread to the main window.
-    child.addEventListener("pagehide", () => closeThreadPopout(threadRef));
+    // The user closing the window returns its thread to the main window.
+    child.addEventListener("pagehide", () => closePopoutWindow(name));
     watchMainWindowFocus();
-    child.addEventListener("focus", () => useThreadPopoutStore.setState({ workingKey: key }));
+    child.addEventListener("focus", () => useThreadPopoutStore.setState({ workingName: name }));
     // A new window opens in front, but the user can leave it while the chat loads.
     useThreadPopoutStore.setState((state) => ({
       popouts: [...state.popouts, popout],
-      workingKey: child.document.hasFocus() ? key : state.workingKey,
+      workingName: child.document.hasFocus() ? name : state.workingName,
     }));
     pending = null;
     return true;
   } finally {
-    // Also when the chat fails to load, which `popOutThread` reports.
+    // Also when the chat fails to load, which the caller reports.
     pending?.stopMirroringStyles();
     pending?.window.close();
-    opening.delete(key);
     cancelPendingOpens.delete(cancel);
   }
 }
@@ -342,21 +414,47 @@ export async function openThreadPopout(
 /** Closes every pop-out. Nothing draws into them once the part of the app that does is gone. */
 export function closeAllThreadPopouts(): void {
   for (const cancel of cancelPendingOpens) cancel();
-  for (const popout of useThreadPopoutStore.getState().popouts) closeThreadPopout(popout.threadRef);
+  for (const popout of useThreadPopoutStore.getState().popouts) closePopoutWindow(popout.name);
 }
 
-/** Closes the thread's window, which returns the thread to the main window. */
+const withoutCitation = (
+  citations: Readonly<Record<string, ThreadPopoutCitation>>,
+  threadKey: string,
+) => {
+  const { [threadKey]: _citation, ...rest } = citations;
+  return rest;
+};
+
+/**
+ * Returns the thread to the main window. The thread's own window closes; a window with a thread
+ * list stays open without a thread.
+ */
 export function closeThreadPopout(threadRef: ScopedThreadRef): void {
   const popout = findThreadPopout(threadRef);
   if (!popout) return;
-  useThreadPopoutStore.setState((state) => {
-    const { [popout.key]: _citation, ...citations } = state.citations;
-    return {
-      popouts: state.popouts.filter((entry) => entry !== popout),
-      citations,
-      workingKey: state.workingKey === popout.key ? null : state.workingKey,
-    };
-  });
+  if (!popout.hasThreadList) {
+    closePopoutWindow(popout.name);
+    return;
+  }
+  const { name } = popout;
+  useThreadPopoutStore.setState((state) => ({
+    popouts: state.popouts.map((entry) =>
+      entry === popout
+        ? { ...entry, key: name, chatKey: name, threadRef: null, draftId: null }
+        : entry,
+    ),
+    citations: withoutCitation(state.citations, popout.key),
+  }));
+}
+
+function closePopoutWindow(name: string): void {
+  const popout = useThreadPopoutStore.getState().popouts.find((entry) => entry.name === name);
+  if (!popout) return;
+  useThreadPopoutStore.setState((state) => ({
+    popouts: state.popouts.filter((entry) => entry !== popout),
+    citations: withoutCitation(state.citations, popout.key),
+    workingName: state.workingName === name ? null : state.workingName,
+  }));
   popout.stopMirroringStyles();
   popout.window.close();
 }

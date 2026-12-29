@@ -24899,5 +24899,10 @@
   ],
   "b396a444013448b4": "Sprinter",
   "c26a007dc434d457": "Wochenendschicht",
-  "b1300aafd1f80e70": "Trotzdem starten"
+  "b1300aafd1f80e70": "Trotzdem starten",
+  "957eba58a87e9277": "Neues Fenster",
+  "1293d0d063ce15e0": "Es konnte kein neues Fenster geöffnet werden",
+  "2b5759020a5ccc02": "Wähle einen Thread für dieses Fenster",
+  "f9b9853191669ead": "Wähle einen aus der Liste oder starte einen neuen.",
+  "cc3a54d2f21beefd": "Dieser Thread ist in einem anderen Fenster geöffnet"
 }

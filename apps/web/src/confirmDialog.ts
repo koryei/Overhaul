@@ -92,8 +92,8 @@ export function confirmDialogsFor(view: Window) {
 }
 
 function workingWindow() {
-  const { popouts, workingKey } = useThreadPopoutStore.getState();
-  return popouts.find((popout) => popout.key === workingKey)?.window ?? globalThis.window;
+  const { popouts, workingName } = useThreadPopoutStore.getState();
+  return popouts.find((popout) => popout.name === workingName)?.window ?? globalThis.window;
 }
 
 /** Undefined means no themed host is available. */

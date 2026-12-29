@@ -1,14 +1,15 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 
-import { ChartNoAxesColumnIcon, GiftIcon, SettingsIcon } from "~/classicIcons";
+import { AppWindowIcon, ChartNoAxesColumnIcon, GiftIcon, SettingsIcon } from "~/classicIcons";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
+import { openNewWindow } from "../../threadPopoutActions";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
@@ -26,9 +27,12 @@ export interface NavigationDestination {
 export function useNavigationDestinations(): {
   readonly pages: ReadonlyArray<NavigationDestination>;
   readonly settings: NavigationDestination;
+  /** Null on phones, which show one window. */
+  readonly newWindow: NavigationDestination | null;
 } {
   const navigate = useNavigate();
   const gt = useGT();
+  const messages = useMessages();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const section = useLocation({ select: (location) => location.pathname.split("/")[1] ?? "" });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
@@ -95,6 +99,11 @@ export function useNavigationDestinations(): {
 
   return {
     pages,
+    newWindow: isMobile
+      ? null
+      : destination("new-window", gt`New window`, <AppWindowIcon />, async () =>
+          openNewWindow(messages),
+        ),
     settings: destination(
       "settings",
       gt`Settings`,

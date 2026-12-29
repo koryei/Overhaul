@@ -172,7 +172,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 function SidebarPageLinks() {
   const navigateToMainApp = useNavigateToMainApp();
   const { setOpenMobile } = useSidebarMobile();
-  const { pages, settings } = useNavigationDestinations();
+  const { pages, settings, newWindow } = useNavigationDestinations();
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
@@ -193,7 +193,7 @@ function SidebarPageLinks() {
       </SidebarMenuItem>
     );
   }
-  return [settings, ...pages].map((page) => (
+  return [settings, ...pages, ...(newWindow ? [newWindow] : [])].map((page) => (
     <SidebarUtilityItem key={page.path} icon={page.icon} label={page.label} onClick={page.open} />
   ));
 }

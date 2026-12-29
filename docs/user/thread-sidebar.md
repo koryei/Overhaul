@@ -128,6 +128,15 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 - From a right-panel tab, choose **Open in main view** to promote it.
 - On mobile, they open in the inspector where available, or full screen otherwise.
 
+## Work in several windows
+
+Choose **New window** above Settings in the strip on the left, or in the command palette. Open as many as you like and put them on any screen.
+
+- In the desktop app, each window lists your captains and open threads. Pick a thread or start a new one, and the other windows stay where they are.
+- A thread is open in one window at a time. If you pick the thread the main window shows, it moves, and the main window offers **Bring back here**. If another extra window has it, that window comes forward.
+- Settings, Usage, pull requests and the command palette open in the main window. Closing the main window closes the others, and they do not come back at the next start.
+- In a browser, **New window** opens the whole app again, like another tab.
+
 ## Pop a thread out into its own window (beta)
 
 In the desktop app, enable **Settings → Labs → Thread pop-out windows**. Then choose **Pop out into window** from the thread's title menu, its right-click menu in the sidebar, or the command palette. You can also bind a key to `thread.popout`. The thread opens in its own window, so you can keep it on another screen while you work in the main window.

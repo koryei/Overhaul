@@ -118,6 +118,7 @@ import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useActiveCopyReferenceTarget } from "../hooks/useActiveCopyReferenceTarget";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { copyActiveReference, resolveActiveReferenceCopyTarget } from "../lib/copyThreadReference";
@@ -213,6 +214,7 @@ import {
   isWindowsPlatform,
   newProjectId,
 } from "../lib/utils";
+import { openNewWindow } from "../threadPopoutActions";
 import { buildThreadRouteParams } from "../threadRoutes";
 import {
   applyWslEnvironmentConfiguration,
@@ -481,6 +483,7 @@ function OpenCommandPaletteDialog(props: {
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const isMobile = useMediaQuery("max-md");
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
@@ -2093,6 +2096,17 @@ function OpenCommandPaletteDialog(props: {
       run: async () => {
         await navigate({ to: "/workflows" });
       },
+    });
+  }
+
+  if (!isMobile) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-window",
+      searchTerms: ["new window", "second window", "screen", "monitor", "multitask"],
+      title: gt`New window`,
+      icon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
+      run: async () => openNewWindow(messages),
     });
   }
 

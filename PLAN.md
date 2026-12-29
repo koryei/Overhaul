@@ -94,6 +94,17 @@ The default font is JetBrains Mono, with its letters about 4% closer together in
 their own spacing in code. Tried before it on 2026-12-27: Geist Mono, Paper Mono (too wide, it cut
 off names in the sidebar) and M PLUS Code (narrow, but its round letters looked childish).
 
+## Several windows (2026-12-28)
+
+**New window** opens another window with its own thread list. Choices:
+
+- Overhaul cannot change the desktop app, which lets a page open only thread pop-outs. So a new
+  window is a pop-out that can change threads. It shares the main window's connection and drafts.
+- It lists captains and open threads, not the whole sidebar, and other pages open in the main window.
+- It needs no Labs setting. **Thread pop-out windows** in Labs still covers one-thread windows.
+- In a browser it opens the app again in a second window.
+- Tested in headless Chromium, not yet in a desktop app.
+
 ## Batches
 
 1. **Port Captains onto refurnish.** Captains' patches do not apply cleanly (the sidebar

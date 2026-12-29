@@ -29,7 +29,12 @@ import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocati
 import { getRouter } from "~/router";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
 import { writeHandoffToComposer } from "~/components/pullRequest/usePullRequestActions";
-import { openThreadPopout, threadPopoutWindow } from "~/threadPopoutStore";
+import {
+  openThreadListWindow,
+  openThreadPopout,
+  threadPopoutWindow,
+  useThreadPopoutStore,
+} from "~/threadPopoutStore";
 import {
   ENVIRONMENT_ID,
   PROJECT_ID,
@@ -685,6 +690,77 @@ it("/side in a thread pop-out starts nothing and keeps the draft", async () => {
   );
   expect(dispatchedCommands().map((sent) => sent.type)).not.toContain("message.dispatch");
   expect(readComposerDraftPrompt(threadRef)).toBe(prompt);
+});
+
+it("gives another window its own thread list, which leaves the main window where it is", async () => {
+  const first = threadWithHistory("window-first", 1);
+  const second = threadWithHistory("window-second", 1);
+  const firstRef = scopeThreadRef(ENVIRONMENT_ID, first.id);
+  const secondRef = scopeThreadRef(ENVIRONMENT_ID, second.id);
+  using _environment = installFakeEnvironment([first, second], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${first.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const mainAnswer = page.getByText(`Answer 0 for ${first.id}.`);
+  await expect.element(mainAnswer).toBeVisible();
+
+  expect(await openThreadListWindow(() => import("./threadPopoutChat"))).toBe(true);
+  const popouts = () => useThreadPopoutStore.getState().popouts;
+  const view = popouts()[0]!.window;
+  const content = () => view.document.body.textContent;
+  const openRow = async (title: string) => {
+    const row = await vi.waitFor(() => {
+      const match = [...view.document.querySelectorAll("nav button")].find((button) =>
+        button.textContent?.includes(title),
+      );
+      expect(match).toBeDefined();
+      return match as HTMLButtonElement;
+    });
+    await act(async () => row.click());
+  };
+  await vi.waitFor(() => expect(content()).toContain("Choose a thread for this window"));
+
+  await openRow(second.title);
+  await vi.waitFor(() => expect(content()).toContain(`Answer 0 for ${second.id}.`));
+  expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
+  await expect.element(mainAnswer).toBeVisible();
+
+  // A thread has one chat. Taking the main window's thread leaves a way back there.
+  await openRow(first.title);
+  await vi.waitFor(() => expect(content()).toContain(`Answer 0 for ${first.id}.`));
+  expect(threadPopoutWindow(secondRef)).toBeUndefined();
+  await page.getByRole("button", { name: "Bring back here" }).click();
+  await expect.element(mainAnswer).toBeVisible();
+  expect(threadPopoutWindow(firstRef)).toBeUndefined();
+
+  // The window stays, ready for another thread.
+  expect(view.closed).toBe(false);
+  await vi.waitFor(() => expect(content()).toContain("Choose a thread for this window"));
+
+  // A new thread starts here, not in the main window.
+  await act(async () =>
+    view.document.querySelector<HTMLButtonElement>('button[aria-label="New thread"]')!.click(),
+  );
+  const project = await vi.waitFor(() => {
+    const item = view.document.querySelector<HTMLElement>('[role="menuitem"]');
+    expect(item).not.toBeNull();
+    return item!;
+  });
+  await act(async () => project.click());
+  await vi.waitFor(() => expect(popouts()[0]!.draftId).not.toBeNull());
+  await vi.waitFor(() =>
+    expect(view.document.querySelector('[contenteditable="true"]')).not.toBeNull(),
+  );
+  expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
 });
 
 it("returns focus to the pop-out composer when one of its menus closes", async () => {

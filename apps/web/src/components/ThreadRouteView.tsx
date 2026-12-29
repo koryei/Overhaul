@@ -1,5 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import { threadErrorText, visibilityParentKey } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef } from "@t3tools/contracts";
@@ -97,8 +101,14 @@ export function ThreadRouteView({
   );
   const serverThreadRef = target.kind === "server" ? target.threadRef : null;
   const serverThreadShell = useQuietThreadShell(serverThreadRef);
-  // One view per thread: its own window has the chat, so this one offers the way back.
-  const poppedOut = useThreadPopout(serverThreadRef) !== undefined;
+  // One view per thread, drafts too: another window has the chat, so this one offers the way back.
+  const poppedOutRef =
+    useThreadPopout(
+      serverThreadRef ??
+        (draftSession
+          ? scopeThreadRef(draftSession.environmentId, draftSession.threadId)
+          : (draftRedirect ?? null)),
+    )?.threadRef ?? null;
   const shellStatus = useEnvironmentShellStatus(serverThreadRef?.environmentId ?? null);
   const environmentUnreachable = useAtomValue(
     environmentUnreachableAtom(serverThreadRef?.environmentId ?? null),
@@ -201,6 +211,8 @@ export function ThreadRouteView({
     ) {
       // A draft whose thread is already live and hidden (mid-promotion): never mount it.
       redirect = <Navigate to="/" replace />;
+    } else if (draftSession && poppedOutRef !== null) {
+      view = <PoppedOutThreadState threadRef={poppedOutRef} />;
     } else if (draftSession) {
       view = (
         <ChatView
@@ -226,7 +238,7 @@ export function ThreadRouteView({
       );
     } else if (draftRedirect) {
       // Same slot and key as the server route renders, so the swap keeps this instance.
-      view = (
+      view = poppedOutRef === null && (
         <ChatView
           key={target.draftId}
           environmentId={draftRedirect.environmentId}
@@ -253,8 +265,8 @@ export function ThreadRouteView({
   } else if (offShellBlocked) {
     // Before the shell bootstraps, a listed visible thread can still look off-shell.
     if (bootstrapComplete && unlistedThread !== null) redirect = <Navigate to="/" replace />;
-  } else if (poppedOut) {
-    view = <PoppedOutThreadState threadRef={target.threadRef} />;
+  } else if (poppedOutRef !== null) {
+    view = <PoppedOutThreadState threadRef={poppedOutRef} />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
     view = (
       <ChatView

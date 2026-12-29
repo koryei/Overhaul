@@ -83,6 +83,11 @@ whose `navigate` asks for a place to be shown: in the window of the thread it na
 the main window, which comes to the front. Nothing a pop-out does on its own thread changes the
 route, so its quote links are kept in `threadPopoutStore`, not in the URL.
 
+A window with a thread list (**New window**) is a pop-out whose thread can change or be empty. It
+is found by `name`, never by `key`, which follows the thread. Its router opens threads and drafts in
+that window, and `closeThreadPopout()` empties it where a one-thread pop-out closes. It draws its
+own short list: the main sidebar reads the route and the main window's sidebar state.
+
 It is desktop only. All of the app's code runs in the main page, and Chromium stops the frames,
 timers and resize observers of a page that is covered, minimized or in a background tab, which
 freezes every pop-out that page draws. The desktop main process turns background throttling off
