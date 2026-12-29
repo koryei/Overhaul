@@ -121,7 +121,7 @@ const isOwnRow = (thread: Thread) =>
   thread.delegatedFrom == null;
 
 /** Finished and snoozed threads belong in their usual shelves, whoever started them. */
-const isOpen = (thread: Thread, now: string) =>
+export const isOpen = (thread: Thread, now: string) =>
   thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now });
 
 /** The section a thread's group puts it in. A captain's group outlives its captain by name. */
@@ -384,6 +384,35 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
 };
 
 const fileNameOf = (path: string) => path.split(/[\\/]/u).findLast((part) => part !== "") ?? path;
+
+/** The captain the island follows: the one called chief, or the one made from that starter. */
+export const chiefOf = (captains: ReadonlyArray<Captain>): Captain | null =>
+  captains.find(({ thread }) => /\bchief\b/iu.test(thread.title)) ??
+  captains.find(({ role }) => role === "Runs the other captains") ??
+  null;
+
+export interface CrewMember {
+  readonly captain: Captain;
+  readonly presence: CaptainPresence;
+}
+
+/** The island's one line: whoever waits for the user first, then work, then news. */
+export function islandLine(
+  chief: CaptainPresence,
+  crew: ReadonlyArray<CrewMember>,
+  doing: string | null,
+): { readonly text: string | null; readonly presence: CaptainPresence } {
+  const waiting = crew.filter(({ presence }) => presence === "attention");
+  const working = crew.filter(({ presence }) => presence === "working");
+  if (chief === "attention") return { text: "Needs you", presence: "attention" };
+  if (waiting.length === 1)
+    return { text: `${waiting[0]!.captain.thread.title} needs you`, presence: "attention" };
+  if (waiting.length > 1) return { text: `${waiting.length} need you`, presence: "attention" };
+  if (chief === "working") return { text: doing ?? "Working", presence: "working" };
+  if (chief === "unread") return { text: "New reply", presence: "unread" };
+  if (working.length > 0) return { text: `${working.length} working`, presence: "working" };
+  return { text: null, presence: "idle" };
+}
 
 /** What an agent is doing, from the newest thing it did. Null when that says nothing useful. */
 export function doingNow(item: OrchestrationV2TurnItem): string | null {

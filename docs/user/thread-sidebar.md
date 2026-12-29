@@ -128,6 +128,18 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 - From a right-panel tab, choose **Open in main view** to promote it.
 - On mobile, they open in the inspector where available, or full screen otherwise.
 
+## Keep threads open as tabs
+
+In the main window, the threads you open stay as tabs along the top. **+** starts a new thread in the same project. Right-click a tab to close it or the others, or to open its thread in a new window.
+
+- There is room for eight. The next one replaces the tab you have not used for the longest.
+- Closing a tab leaves the thread as it is. Settled, snoozed and archived threads leave the tabs once you move on.
+- Turn tabs off in **Settings → Appearance → Look**.
+
+## Follow your chief of staff
+
+Turn on **Chief of staff island** in **Settings → Appearance → Look**. A pill in the title bar then shows what your captain called Chief of staff is doing, or which captain needs you. Click it to read the latest and open a chat. It stays hidden in the chief's own chat, and until you have a captain with that name.
+
 ## Work in several windows
 
 Choose **New window** above Settings in the strip on the left, or in the command palette. To start with one thread, right-click it and choose **Open in new window**, or bind a key to `thread.popout`. Open as many as you like and put them on any screen.

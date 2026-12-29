@@ -29,6 +29,9 @@ await Promise.all(
   ),
 );
 
+// The one-time look setup is a dialog over the app, so tests start with it done.
+localStorage.setItem("t3code:look-setup-done:v1", "true");
+
 // Playwright's mouse outlives each test and each file, so whatever the next test mounts
 // under its last position starts hovered. Registered here rather than in render() so tests
 // that mount without it are covered too. Before each test, not after: a timed-out test keeps

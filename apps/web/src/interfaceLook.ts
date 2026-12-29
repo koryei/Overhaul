@@ -21,6 +21,10 @@ const InterfaceLook = Schema.Struct({
   /** The open page: a rounded card, or edge to edge. */
   pageStyle: PageStyle.pipe(Schema.withDecodingDefault(Effect.succeed("rounded" as const))),
   activityMarks: ActivityMarks.pipe(Schema.withDecodingDefault(Effect.succeed("dots" as const))),
+  /** The threads the user has open, as tabs along the top of the page. */
+  threadTabs: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** A small pill at the top of the page that shows what the chief of staff is up to. */
+  chiefIsland: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Usage bars, the usage chart and pictures on their way are drawn in small squares. */
   squares: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 });
@@ -30,6 +34,8 @@ export const DEFAULT_INTERFACE_LOOK: InterfaceLook = {
   pageLinks: "left",
   pageStyle: "rounded",
   activityMarks: "dots",
+  threadTabs: true,
+  chiefIsland: false,
   squares: true,
 };
 

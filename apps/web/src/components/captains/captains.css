@@ -118,3 +118,33 @@
     transform: scale(0.96);
   }
 }
+
+/* The island grows from its own line: the width follows the text, the height a grid row. */
+[data-chief-island] {
+  interpolate-size: allow-keywords;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-chief-island],
+  [data-chief-island-details] {
+    transition-duration: 420ms;
+    transition-timing-function: linear(
+      0,
+      0.32 12%,
+      0.74 26%,
+      0.98 40%,
+      1.035 52%,
+      1.02 66%,
+      1.002 84%,
+      1
+    );
+  }
+
+  [data-chief-island] {
+    transition-property: width;
+  }
+
+  [data-chief-island-details] {
+    transition-property: grid-template-rows;
+  }
+}
