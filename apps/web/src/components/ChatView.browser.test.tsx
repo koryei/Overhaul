@@ -700,8 +700,27 @@ it("/side in a thread pop-out starts nothing and keeps the draft", async () => {
 it("keeps opened threads as tabs, and closing the open one moves to its neighbor", async () => {
   localStorage.removeItem("t3code:thread-tabs:v1");
   await page.viewport(1280, 800);
-  const threads = ["tab-first", "tab-second", "tab-third"].map((id) => threadWithHistory(id, 1));
-  using _environment = installFakeEnvironment(threads, { acceptCommands: true });
+  const [plain, captain, last] = ["tab-first", "tab-second", "tab-third"].map((id) =>
+    threadWithHistory(id, 1),
+  );
+  const look = { name: "compass", color: "indigo" as const };
+  const threads = [
+    plain!,
+    {
+      ...captain!,
+      group: captainGroup(captain!.id, {
+        name: captain!.title,
+        role: "Helps",
+        look,
+        section: null,
+      }),
+    },
+    last!,
+  ];
+  using _environment = installFakeEnvironment(threads, {
+    settings: { threadGroupsEnabled: true },
+    acceptCommands: true,
+  });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -729,11 +748,17 @@ it("keeps opened threads as tabs, and closing the open one moves to its neighbor
   }
   const [first, second, third] = threads.map((thread) => thread.title);
   await vi.waitFor(() => expect(titles()).toEqual([first, second, third]));
+  const tabsWithFace = () =>
+    [...tabs.element().querySelectorAll("[data-thread-tab]")].map(
+      (tab) => tab.querySelector("[data-captain-eyes]") !== null,
+    );
+  expect(tabsWithFace()).toEqual([false, true, false]);
 
   // Going back to an open thread leaves the tabs where they are.
   await userEvent.click(tabs.getByRole("button", { name: second!, exact: true }));
   await expect.element(answer(1)).toBeVisible();
   expect(titles()).toEqual([first, second, third]);
+  expect(tabsWithFace()).toEqual([false, true, false]);
 
   await userEvent.click(tabs.getByRole("button", { name: `Close ${second}` }));
   await expect.element(answer(2)).toBeVisible();
