@@ -83,13 +83,13 @@ function Island(props: {
       className="size-5.25"
     />
   );
-  const lineClass = "max-w-48 min-w-0 flex-1 truncate text-start";
+  const lineClass = "min-w-0 flex-1 truncate text-start";
   return (
     <div className="relative z-30 shrink-0">
       {/* Keeps the closed pill's room in the title bar while the island grows over the page. */}
       <div aria-hidden className={cn(PILL_CLASS, "invisible")}>
         {face}
-        {line.text ? <span className={lineClass}>{line.text}</span> : null}
+        {line.text ? <span className={cn(lineClass, "max-w-48")}>{line.text}</span> : null}
         <PresenceBadge presence={line.presence} />
       </div>
       <section
@@ -128,7 +128,7 @@ function Island(props: {
         >
           {face}
           {isOpen || line.text ? (
-            <span className={lineClass} dir="auto">
+            <span className={cn(lineClass, !isOpen && "max-w-48")} dir="auto">
               {isOpen ? chief.thread.title : line.text}
             </span>
           ) : null}
