@@ -9,7 +9,6 @@ import {
   captainGroup,
   chiefOf,
   doingNow,
-  islandLine,
   orderSections,
   parseCaptainGroupName,
   partitionSidebar,
@@ -75,20 +74,16 @@ describe("captains", () => {
     });
   });
 
-  it("puts whoever waits for the user on the island before the work that goes on", () => {
-    const { captains } = partition([
-      captain("Bug fixer"),
-      captain("chief-1", null, { title: "Chief of staff" }),
-    ]);
-    const chief = chiefOf(captains);
-    const fixer = captains.find((entry) => entry !== chief)!;
-    expect(chief?.thread.id).toBe("chief-1");
-    const waiting = { captain: fixer, presence: "attention" as const };
-    const busy = { captain: fixer, presence: "working" as const };
-    expect(islandLine("working", [waiting], "Thinking").text).toBe("Bug fixer needs you");
-    expect(islandLine("working", [busy], "Thinking").text).toBe("Thinking");
-    expect(islandLine("idle", [busy], null).text).toBe("1 working");
-    expect(islandLine("idle", [], null).text).toBeNull();
+  it("finds the chief of staff by name, and by its starter's subtitle once renamed", () => {
+    const named = captain("one", null, { title: "Chief of staff" });
+    const renamed = thread("two", {
+      group: captainGroup(ThreadId.make("two"), { ...traits, role: STARTERS[0]!.role }),
+    });
+    const chief = (threads: EnvironmentThreadShell[]) =>
+      chiefOf(partition(threads).captains)?.thread.id;
+    expect(chief([captain("other"), named])).toBe("one");
+    expect(chief([captain("other"), renamed])).toBe("two");
+    expect(chief([captain("other")])).toBeUndefined();
   });
 
   it("shows a pinned captain as a tile, out of its section", () => {

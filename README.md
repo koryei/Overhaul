@@ -65,7 +65,7 @@ It brings together the interface of [refurnish](https://github.com/maria-rcks/re
 
 - **As many windows as you want.** **New window**, above Settings on the left, opens another window with its own threads, so you can work on two screens at once. Your windows come back when you reopen the app.
 - **Tabs for your threads.** The threads you open stay along the top, up to eight. Close one with its button or a middle click; the one you left alone the longest makes room for a new one.
-- **An island for your chief of staff.** A small pill in the title bar shows what that captain is doing and who needs you. Click it for the details. It is off until you turn it on.
+- **An island for your chief of staff.** A small pill in the title bar shows how many captains work and who needs you. When one asks you something, answer it right there. Click the pill for the details and a search through your past decisions. It is off until you turn it on.
 - Captains drawn with refurnish's own headings, icons and marks, in light, dark and custom themes.
 - Sections that can do what thread groups could: settle or snooze everything, or pick the project for a new thread.
 - Threads that wait for you come first in their section.

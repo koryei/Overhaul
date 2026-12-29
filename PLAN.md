@@ -115,6 +115,8 @@ off names in the sidebar) and M PLUS Code (narrow, but its round letters looked 
   and the message box with its controls below it.
 - The chief of staff island follows https://islandcn.dev in behavior only. Its code states no
   license, so ours is written from scratch. It sits in the title bar, where it covers nothing.
+- The island answers questions and lists past answers as decisions, after a video by Mateusz
+  (@jooszczyk). The video's Testing and Queued counts are left out: captains have no such states.
 - The first look asks after T3 Code's own setup, once on each device, also for people who already
   use Overhaul. "Keep what I have" changes nothing.
 

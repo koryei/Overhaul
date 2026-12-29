@@ -6,12 +6,14 @@ import {
   EnvironmentId,
   ExecutionEnvironmentDescriptor,
   MessageId,
+  NodeId,
   OrchestrationV2DispatchCommandError,
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
   ProviderInstanceId,
   RunId,
+  RuntimeRequestId,
   ServerConfig,
   ThreadId,
   TurnItemId,
@@ -287,6 +289,44 @@ export function threadWithHistory(
   return { id, title: `Thread ${name}`, modelSelection, runs, items };
 }
 
+/** A question an agent asked in a thread: its place in the history, and the request behind it. */
+export function askedQuestion(
+  threadId: ThreadId,
+  id: string,
+  question: string,
+  options: ReadonlyArray<string>,
+  answer?: string,
+) {
+  const requestId = RuntimeRequestId.make(id);
+  return {
+    item: {
+      ...base(threadId, RunId.make(`${threadId}-run-0`), id, 10),
+      type: "user_input_request",
+      requestId,
+      questions: [
+        {
+          id,
+          header: "Question",
+          question,
+          options: options.map((label) => ({ label, description: label })),
+        },
+      ],
+    } satisfies OrchestrationV2TurnItem,
+    request: {
+      id: requestId,
+      nodeId: NodeId.make(id),
+      providerTurnId: null,
+      nativeRequestRef: null,
+      kind: "user_input",
+      status: answer === undefined ? "pending" : "resolved",
+      responseCapability: { type: "message" },
+      createdAt: AT,
+      resolvedAt: answer === undefined ? null : AT,
+      ...(answer === undefined ? {} : { answers: { [id]: answer } }),
+    } satisfies OrchestrationV2ThreadProjection["runtimeRequests"][number],
+  };
+}
+
 const parentOf = (thread: FakeThread) => thread.sideChatOf ?? thread.providerSubagentOf;
 
 function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
@@ -321,7 +361,8 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     activeRunId: null,
     // Idle reads as waiting on the user, which shows a per-second duration in the sidebar.
     status: latest ? "completed" : "idle",
-    pendingRuntimeRequest: null,
+    pendingRuntimeRequest:
+      thread.runtimeRequests?.find((request) => request.status === "pending") ?? null,
     latestVisibleMessage: null,
     latestUserMessageAt: AT,
     hasActionableProposedPlan: false,
